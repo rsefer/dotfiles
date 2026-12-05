@@ -27,7 +27,7 @@ export PKG_CONFIG_PATH="/opt/homebrew/opt/curl/lib/pkgconfig"
 
 export GOPATH="${GOPATH:-$HOME/go}"
 
-export PATH="${PYENV_ROOT:-$HOME/.pyenv}/shims:$HOME/Library/Application Support/Local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/curl/bin:$GOPATH/bin:$HOME/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:$DOTFILES_ROOT/bin:$PATH"
+export PATH="${PYENV_ROOT:-$HOME/.pyenv}/shims:$HOME/Library/Application Support/Local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/curl/bin:$GOPATH/bin:$HOME/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:$DOTFILES_ROOT/bin:$DOTFILES_ROOT/tools/target/release:$PATH"
 
 source $HOME/.aliases
 if [ -f "$HOME/.config/op/plugins.sh" ]; then

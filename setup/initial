@@ -10,6 +10,7 @@ plus 'initial setup'
 
 if test "$(uname)" = "Darwin"; then
 	setup/installs/homebrew/install.sh
+	setup/installs/rust.sh
 	setup/installs/hammerspoon.sh
 	setup/installs/obsidian.sh
 	setup/installs/vscode/install.sh

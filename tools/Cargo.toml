@@ -1,0 +1,13 @@
+# Workspace for every Rust tool in these dotfiles.
+#
+# Add a tool with `cargo new crates/<name>`; setup/installs/rust.sh builds the
+# whole workspace and links each binary into ../bin.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
