@@ -14,6 +14,8 @@ cask 'autodesk-fusion', args: { appdir: '/Applications' }
 cask 'balenaetcher'
 cask 'basictex'
 cask 'chatgpt', args: { appdir: '/Applications' }
+cask 'claude', args: { appdir: '/Applications' }
+cask 'claude-code', args: { appdir: '/Applications' }
 cask 'cyberduck', args: { appdir: '/Applications' }
 cask 'fantastical', args: { appdir: '/Applications' }
 cask 'firefox', args: { appdir: '/Applications' }
@@ -40,10 +42,12 @@ cask 'obsidian', args: { appdir: '/Applications' }
 cask 'orion', args: { appdir: '/Applications' }
 cask 'postman', args: { appdir: '/Applications' }
 cask 'raycast', args: { appdir: '/Applications' }
+cask 'rex', args: { appdir: '/Applications' }
 cask 'sf-symbols'
 cask 'slack'
 cask 'spotify'
 cask 'suspicious-package'
+cask 't3-code', args: { appdir: '/Applications' }
 cask 'thaw', args: { appdir: '/Applications' }
 cask 'ultimaker-cura'
 cask 'vagrant', args: { appdir: '/Applications' }
