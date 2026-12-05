@@ -25,7 +25,6 @@ dots/.composer/*
 dots/.config/karabiner/*
 !dots/.config/karabiner/karabiner.json
 dots/.zcompdump
-mac-scripts/ipaddress.txt
 setup/installs/homebrew/Brewfile.lock.json
 
 # Rust build output (binaries are on PATH from here)

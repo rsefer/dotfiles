@@ -31,4 +31,4 @@ fi
 
 echo "Starting browser-sync session"
 
-browser-sync start --config $DOTFILES_ROOT/mac-scripts/bs-config.js $DEFAULTARGS $@
+browser-sync start --config $DOTFILES_ROOT/config/bserver.js $DEFAULTARGS $@
