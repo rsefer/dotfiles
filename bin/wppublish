@@ -1,37 +1,143 @@
-#!/bin/sh
+#!/bin/bash
 #
 # Publish wordpress theme/plugin folder
+#
+# Reads .wppublish.json (or _config/wppublish.json) from the current folder:
+#   method            "rsync" or "git-ftp" (default)
+#   host, port, username, password
+#   remotethemespath  remote folder that contains this folder
+#   flushaddress      ssh target for running remote commands (cache flush, composer, wp acf)
+#   flushcommands     remote command(s) that flush the cache
+#   composerInstall   true to run `composer install` remotely
+#   acfJsonSync       false to skip `wp acf json sync` (default true)
+#   url               opened in the browser when finished
 
-source $DOTFILES_ROOT/setup/functions.sh
+source "$DOTFILES_ROOT/setup/functions.sh"
 
 set -e
+set -o pipefail
+
+STAGE_DIR=
+AUTH_DIR=
+SSH_USED=false
+
+cleanup () {
+	[ -n "$STAGE_DIR" ] && rm -rf "$STAGE_DIR"
+	[ -n "$AUTH_DIR" ] && rm -rf "$AUTH_DIR"
+	# Close the shared ssh connection (if one was opened)
+	if $SSH_USED; then
+		# shellcheck disable=SC2086 # FLUSHADDRESS may carry ssh options, e.g. "user@host -p 2222"
+		ssh "${SSH_SHARED[@]}" -O exit $FLUSHADDRESS >/dev/null 2>&1 || true
+	fi
+}
+trap cleanup EXIT
+
+# Every remote command goes to the same host, so share one ssh connection
+# instead of paying for a new handshake each time.
+SSH_SHARED=(-o ControlMaster=auto -o ControlPath=/tmp/wppublish-%C -o ControlPersist=30s)
+
+remote () {
+	SSH_USED=true
+	# shellcheck disable=SC2086 # FLUSHADDRESS may carry ssh options, e.g. "user@host -p 2222"
+	ssh "${SSH_SHARED[@]}" $FLUSHADDRESS "$@"
+}
+
+isTrue () {
+	case "$1" in
+		''|null|false|0) return 1 ;;
+		*) return 0 ;;
+	esac
+}
 
 promptFlushCache () {
 	# $1 = connection type
 	# $2 = skip prompt
-	if [ ! -z "$FLUSHADDRESS" ]; then
-		if [ -z "$2" ]; then
-			readyn "Flush the site cache? (y/n)"
+	[ -n "$FLUSHADDRESS" ] || return 0
+
+	if [ -z "$2" ]; then
+		readyn "Flush the site cache? (y/n)"
+	fi
+	if [[ $2 == "y" || $REPLY =~ ^[Yy]$ ]]; then
+		if [[ -z "$FLUSHCOMMANDS" && $1 != 'rsync' && $FLUSHADDRESS != *"wpengine"* ]]; then
+			FLUSHCOMMANDS='wp cache flush'
 		fi
-		if [[ $2 == "y" || $REPLY =~ ^[Yy]$ ]]; then
-			if [[ -z "$FLUSHCOMMANDS" && $1 != 'rsync' && $FLUSHADDRESS != *"wpengine"* ]]; then
-				FLUSHCOMMANDS='wp cache flush'
-			fi
-			ssh $FLUSHADDRESS "$FLUSHCOMMANDS"
+		if [ -n "$FLUSHCOMMANDS" ]; then
+			remote "$FLUSHCOMMANDS"
 		fi
 	fi
 }
 
 runComposerInstall () {
 	info "Running composer install"
-	ssh $FLUSHADDRESS "cd $REMOTETHEMESPATH/$FOLDERNAME && composer install"
+	remote "cd $REMOTETHEMESPATH/$FOLDERNAME && composer install"
 }
 
 runAcfJsonSync () {
-	if [[ $ACFJSONSYNC != 'false' && ! -z "$FLUSHADDRESS" ]]; then
+	if isTrue "$ACFJSONSYNC" && [ -n "$FLUSHADDRESS" ]; then
 		info "Running wp acf json sync"
-		ssh $FLUSHADDRESS "wp acf json sync || true"
+		remote "wp acf json sync || true"
 	fi
+}
+
+# netrc tokens are whitespace separated; quote only when the value needs it so
+# ordinary passwords also work with older curl versions.
+netrcQuote () {
+	local value=$1
+	if [[ $value =~ [[:space:]\"\\] ]]; then
+		value=${value//\\/\\\\}
+		value=${value//\"/\\\"}
+		value="\"$value\""
+	fi
+	printf '%s' "$value"
+}
+
+# git-ftp's `-p PASSWORD` is visible to every user in `ps`, and git-ftp also builds
+# `user:password@host` URLs that it passes to curl on the command line. Instead, give
+# curl its login through a private netrc file: git-ftp is called without credentials,
+# so it runs curl with --netrc, and a tiny curl wrapper points that at our file.
+# Everything here is built with shell builtins, so the password is never in any argv.
+useNetrc () {
+	local curl_bin
+	curl_bin=$(command -v curl) || { fail "ABORTING: curl not found"; exit 1; }
+
+	AUTH_DIR=$(mktemp -d "${TMPDIR:-/tmp}/wppublish-auth.XXXXXX") # mode 700
+	mkdir "$AUTH_DIR/bin"
+	(
+		umask 077
+		printf 'machine %s login %s password %s\n' \
+			"$HOST" "$(netrcQuote "$USERNAME")" "$(netrcQuote "$PASSWORD")" > "$AUTH_DIR/netrc"
+	)
+	printf '#!/bin/sh\nexec %q --netrc-file %q "$@"\n' "$curl_bin" "$AUTH_DIR/netrc" > "$AUTH_DIR/bin/curl"
+	chmod 700 "$AUTH_DIR/bin/curl"
+	PATH="$AUTH_DIR/bin:$PATH"
+}
+
+# git-ftp would use a user from the repo's own config in preference to netrc.
+repoSetsFtpUser () {
+	git config --get git-ftp.user >/dev/null 2>&1 \
+		|| { [ -f .git-ftp-config ] && git config -f .git-ftp-config --get git-ftp.user >/dev/null 2>&1; }
+}
+
+# Read the whole config in one jq call (not one per setting).
+# Booleans are handled explicitly: jq's `//` would turn `false` into the default.
+loadConfig () {
+	local assignments
+	assignments=$(jq -r '
+		def str(k): (.[k] // "") | tostring | @sh;
+		def flag(k; d): (if has(k) and .[k] != null then .[k] else d end) | tostring | @sh;
+		"PUBLISHMETHOD=\(str("method"))",
+		"HOST=\(str("host"))",
+		"PORT=\(str("port"))",
+		"USERNAME=\(str("username"))",
+		"PASSWORD=\(str("password"))",
+		"REMOTETHEMESPATH=\(str("remotethemespath"))",
+		"FLUSHADDRESS=\(str("flushaddress"))",
+		"FLUSHCOMMANDS=\(str("flushcommands"))",
+		"COMPOSERINSTALL=\(flag("composerInstall"; false))",
+		"ACFJSONSYNC=\(flag("acfJsonSync"; true))",
+		"URL=\(str("url"))"
+	' "$WPPUBLISHFILE") || { fail "ABORTING: could not read $WPPUBLISHFILE (invalid JSON?)"; exit 1; }
+	eval "$assignments"
 }
 
 plus "STARTING wppublish"
@@ -41,28 +147,16 @@ WPPUBLISHFILE=$PWD/.wppublish.json
 if ! test -f "$WPPUBLISHFILE"; then
 	WPPUBLISHFILE=$PWD/_config/wppublish.json
 fi
-LOCALUPLOADDIR=~/Downloads
-ACFJSONSYNC=true
 
 if test -f "$WPPUBLISHFILE"; then
-	PUBLISHMETHOD=$(cat $WPPUBLISHFILE | jq -r '.method | select( . != null )')
-	HOST=$(cat $WPPUBLISHFILE | jq -r '.host | select( . != null )')
-	PORT=$(cat $WPPUBLISHFILE | jq -r '.port | select( . != null )')
-	USERNAME=$(cat $WPPUBLISHFILE | jq -r '.username | select( . != null )')
-	PASSWORD=$(cat $WPPUBLISHFILE | jq -r '.password | select( . != null )')
-	REMOTETHEMESPATH=$(cat $WPPUBLISHFILE | jq -r '.remotethemespath | select( . != null )')
-	FLUSHADDRESS=$(cat $WPPUBLISHFILE | jq -r '.flushaddress | select( . != null )')
-	FLUSHCOMMANDS=$(cat $WPPUBLISHFILE | jq -r '.flushcommands | select( . != null )')
-	COMPOSERINSTALL=$(cat $WPPUBLISHFILE | jq -r '.composerInstall | select( . != null )')
-	ACFJSONSYNC=$(cat $WPPUBLISHFILE | jq -r '.acfJsonSync // true')
+	loadConfig
 
-	if [ $HOST = "sftp.flywheelsites.com" ]; then
+	if [ "$HOST" = "sftp.flywheelsites.com" ]; then
 		PUBLISHMETHOD=git-ftp
 		USERNAME=rsefer
-		PASSWORD=$(op item get "Flywheel" --fields password --reveal)
 		PORT=22
+		PASSWORD=   # fetched from 1Password only if we actually push
 	fi
-
 else
 	fail "ABORTING: .wppublish.json not found"
 	readyn "Create .wppublish.json file (y/n)?"
@@ -71,19 +165,30 @@ else
 	"remotethemespath": "/path/to/wp-content/themes",
 	"flushaddress": "user@ssh.getflywheel.com",
 	"acfJsonSync": true }' > .wppublish.json
-		success ".wppublish.json created. Fill out that file and run wpppublish again"
+		success ".wppublish.json created. Fill out that file and run wppublish again"
 		exit 0
 	else
 		exit 1
 	fi
+fi
 
+PUBLISHMETHOD=${PUBLISHMETHOD:-git-ftp}
+
+if [ -z "$HOST" ] || [ -z "$REMOTETHEMESPATH" ]; then
+	fail "ABORTING: $WPPUBLISHFILE needs both \"host\" and \"remotethemespath\""
+	exit 1
 fi
 
 info "Script will update: $HOST:$REMOTETHEMESPATH/$FOLDERNAME"
 
 SHOULDFLUSH=true
 
-if [ $PUBLISHMETHOD = "rsync" ]; then
+if [ "$PUBLISHMETHOD" = "rsync" ]; then
+
+	if ! git rev-parse --git-dir > /dev/null 2>&1; then
+		fail "ABORTING: rsync publishing builds from git, and this is not a git repository"
+		exit 1
+	fi
 
 	readyn "What would you like continue? [y]es or [n]o"
 	if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -92,23 +197,28 @@ if [ $PUBLISHMETHOD = "rsync" ]; then
 		exit 1
 	fi
 
-	info "Generating git archive and unzipping"
-	git archive --worktree-attributes -o $LOCALUPLOADDIR/$FOLDERNAME.zip HEAD
-	cd $LOCALUPLOADDIR && unzip $FOLDERNAME.zip -d $FOLDERNAME &> /dev/null && rm $FOLDERNAME.zip
+	if [ -n "$(git status --porcelain)" ]; then
+		info "Uncommitted changes are NOT published (publishing HEAD)"
+	fi
+
+	# Export HEAD straight into a private temp folder (no zip round trip, and
+	# nothing in ~/Downloads that could collide with an existing folder).
+	info "Exporting git archive"
+	STAGE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/wppublish.XXXXXX")
+	mkdir "$STAGE_DIR/$FOLDERNAME"
+	git archive --worktree-attributes HEAD | tar -x -C "$STAGE_DIR/$FOLDERNAME"
+
 	info "rsyncing to $HOST:$REMOTETHEMESPATH"
 	USERNAMEHOSTSTRING="$HOST"
-	if [[ ! -z "$USERNAME" && $USERNAME != 'null' ]]; then
+	if [[ -n "$USERNAME" && $USERNAME != 'null' ]]; then
 		USERNAMEHOSTSTRING="$USERNAME@$USERNAMEHOSTSTRING"
 	fi
-	rsync --verbose --archive --compress --delete --partial --progress $FOLDERNAME $USERNAMEHOSTSTRING:$REMOTETHEMESPATH
-	rm -r $FOLDERNAME
+	rsync --verbose --archive --compress --delete --partial --progress \
+		"$STAGE_DIR/$FOLDERNAME" "$USERNAMEHOSTSTRING:$REMOTETHEMESPATH"
+
 	runAcfJsonSync
-	if [[ ! -z "$COMPOSERINSTALL" && $COMPOSERINSTALL != 'null' ]]; then
+	if isTrue "$COMPOSERINSTALL"; then
 		runComposerInstall
-	fi
-	if [[ $REPLY =~ ^[Ff]$ ]]; then
-		promptFlushCache "$PUBLISHMETHOD" y
-		exit 1
 	fi
 
 else
@@ -119,27 +229,36 @@ else
 	if [[ ! $REPLY =~ ^[PpOoIiFf]$ ]]; then
 		minus "ABORTING"
 		exit 1
-	else
-		if [[ $REPLY =~ ^[Ii]$ ]]; then
-			GITFTPACTION=init
-		elif [[ $REPLY =~ ^[PpOo]$ ]]; then
-			GITFTPACTION=push
-			if [[ $REPLY =~ ^[Oo]$ ]]; then
-				SHOULDFLUSH=false
-			fi
-		elif [[ $REPLY =~ ^[Ff]$ ]]; then
-			promptFlushCache "$PUBLISHMETHOD" y
-			exit 1
-		fi
+	elif [[ $REPLY =~ ^[Ii]$ ]]; then
+		GITFTPACTION=init
+	elif [[ $REPLY =~ ^[Oo]$ ]]; then
+		SHOULDFLUSH=false
+	elif [[ $REPLY =~ ^[Ff]$ ]]; then
+		promptFlushCache "$PUBLISHMETHOD" y
+		exit 0
 	fi
 
 	if git rev-parse --git-dir > /dev/null 2>&1; then
-		info "Connecting as $USERNAME to sftp://$HOST:$PORT$REMOTETHEMESPATH/$FOLDERNAME ..."
-		git ftp $GITFTPACTION -u $USERNAME -p $PASSWORD sftp://$HOST:$PORT$REMOTETHEMESPATH/$FOLDERNAME
+		if [ "$HOST" = "sftp.flywheelsites.com" ]; then
+			info "Fetching Flywheel password from 1Password"
+			PASSWORD=$(op item get "Flywheel" --fields password --reveal)
+		fi
+
+		GITFTPARGS=()
+		if [ -n "$USERNAME" ] && [ -n "$PASSWORD" ] && ! repoSetsFtpUser; then
+			useNetrc
+		else
+			[ -n "$PASSWORD" ] && info "Passing the password on the command line (the repo sets git-ftp.user)"
+			[ -n "$USERNAME" ] && GITFTPARGS+=(-u "$USERNAME")
+			[ -n "$PASSWORD" ] && GITFTPARGS+=(-p "$PASSWORD")
+		fi
+
+		info "Connecting as $USERNAME to sftp://$HOST:${PORT:-22}$REMOTETHEMESPATH/$FOLDERNAME ..."
+		git ftp "$GITFTPACTION" "${GITFTPARGS[@]}" "sftp://$HOST:${PORT:-22}$REMOTETHEMESPATH/$FOLDERNAME"
 		runAcfJsonSync
 	fi
 
-	if [[ ! -z "$COMPOSERINSTALL" && $COMPOSERINSTALL != 'null' ]]; then
+	if isTrue "$COMPOSERINSTALL"; then
 		runComposerInstall
 	fi
 
@@ -149,12 +268,10 @@ if [[ $SHOULDFLUSH != 'false' ]]; then
 	promptFlushCache "$PUBLISHMETHOD" y
 fi
 
-URL=$(cat $WPPUBLISHFILE | jq -r '.url')
-
-if [[ ! -z "$URL" && $URL != 'null' ]]; then
+if [[ -n "$URL" && $URL != 'null' ]]; then
 	info "Opening $URL..."
 	sleep 2
-	open $URL
+	open "$URL"
 fi
 
 success "FINISHED wppublish"
