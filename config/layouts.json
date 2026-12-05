@@ -1,0 +1,98 @@
+{
+	"appGroups": [
+		{
+			"apps": [
+				"$browsers",
+				"SDC RSS",
+				"com.apple.Music",
+				"Photos",
+				"App Store",
+				"Coda",
+				"com.apple.TV",
+				"com.apple.news",
+				"com.apple.podcasts",
+				"Postman",
+				"Shortcuts",
+				"Weather",
+				"io.robbie.HomeAssistant"
+			],
+			"screens": { "deskAlt": "$secondaryMonitorAlt", "desk": null, "laptopWithSide": null, "laptop": null },
+			"sizes": { "deskAlt": "thirds.left2", "desk": "halves.left", "laptopWithSide": "full", "laptop": "full" }
+		},
+		{
+			"apps": ["com.apple.MobileSMS", "X", "com.apple.Home", "Hammerspoon", "Reminders", "Slack", "com.apple.Notes"],
+			"screens": {
+				"deskAlt": "$secondaryMonitorAlt",
+				"desk": "$primaryMonitorName",
+				"laptopWithSide": null,
+				"laptop": null
+			},
+			"sizes": {
+				"deskAlt": "thirds.right",
+				"desk": "halves.left",
+				"laptopWithSide": "thirds.right",
+				"laptop": "halves.right"
+			}
+		},
+		{
+			"apps": ["com.t3tools.t3code", "Code", "1Password"],
+			"screens": {
+				"deskAlt": "$primaryMonitorName",
+				"desk": null,
+				"laptopWithSide": "$tertiaryMonitorNames",
+				"laptop": null
+			},
+			"sizes": { "deskAlt": "full", "desk": "halves.right", "laptopWithSide": "full", "laptop": "full" }
+		},
+		{
+			"apps": ["TextEdit", "Obsidian"],
+			"screens": {
+				"deskAlt": "$primaryMonitorName",
+				"desk": "$primaryMonitorName",
+				"laptopWithSide": null,
+				"laptop": null
+			},
+			"sizes": {
+				"deskAlt": "halves.left",
+				"desk": "halves.left",
+				"laptopWithSide": "halves.right",
+				"laptop": "halves.right"
+			}
+		},
+		{
+			"apps": ["Doop", "Figma", "Photoshop", "Illustrator", "XD", "UltiMaker Cura", "Fusion 360", "Inkscape"],
+			"screens": { "deskAlt": null, "desk": null, "laptopWithSide": null, "laptop": null },
+			"sizes": { "deskAlt": "full", "desk": "full", "laptopWithSide": "full", "laptop": "full" }
+		},
+		{
+			"apps": ["Spotify", "Local", "Fantastical", "GitHub Desktop", "ClickUp"],
+			"screens": {
+				"deskAlt": "$primaryMonitorName",
+				"desk": "$primaryMonitorName",
+				"laptopWithSide": "$primaryMonitorName",
+				"laptop": "$primaryMonitorName"
+			},
+			"sizes": { "deskAlt": "full", "desk": "full", "laptopWithSide": "full", "laptop": "full" }
+		},
+		{
+			"apps": ["Mail", "Spark", "Spark Desktop", "Mimestream"],
+			"screens": {
+				"deskAlt": "$primaryMonitorName",
+				"desk": "$primaryMonitorName",
+				"laptopWithSide": "$tertiaryMonitorNames",
+				"laptop": "$primaryMonitorName"
+			},
+			"sizes": { "deskAlt": "full", "desk": "full", "laptopWithSide": "full", "laptop": "full" }
+		},
+		{
+			"apps": ["$terminals", "ChatGPT"],
+			"screens": {
+				"deskAlt": "$primaryMonitorName",
+				"desk": "$primaryMonitorName",
+				"laptopWithSide": "$primaryMonitorName",
+				"laptop": "$primaryMonitorName"
+			},
+			"sizes": { "deskAlt": "halves.right", "desk": "halves.right", "laptopWithSide": "full", "laptop": "halves.right" }
+		}
+	]
+}
