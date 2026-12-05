@@ -350,7 +350,7 @@
 	"task.problemMatchers.neverPrompt": {
 		"npm": true
 	},
-	"terminal.external.osxExec": "Ghostty.app",
+	"terminal.external.osxExec": "Rex.app",
 	"terminal.integrated.allowChords": false,
 	"terminal.integrated.allowedLinkSchemes": [
 		"file",
@@ -436,5 +436,27 @@
 	"chat.agentHost.browserUse.enabled": true,
 	"workbench.browser.enableRemoteProxy": true,
 	"chat.permissions.assisted.instructions": "anything read-only should not require approval",
-	"editor.multiCursorModifier": "ctrlCmd"
+	"editor.multiCursorModifier": "ctrlCmd",
+	"claudeCode.preferredLocation": "panel",
+	"terminal.integrated.commandsToSkipShell": [
+		"kilo-code.new.agentManagerOpen",
+		"kilo-code.new.agentManager.showTerminal",
+		"kilo-code.new.agentManager.previousTerminal",
+		"kilo-code.new.agentManager.nextTerminal",
+		"kilo-code.new.agentManager.runScript"
+	],
+	"claudeCode.hideOnboarding": true,
+	"kilo-code.new.autocomplete.enableSmartInlineTaskKeybinding": true,
+	"kilo-code.new.autocomplete.enableChatAutocomplete": true,
+	"kilo-code.new.agentManager.autoBranchNaming": false,
+	"kilo-code.new.agentManager.browser.useSystemChrome": false,
+	"kilo-code.new.agentManager.pushFixes": false,
+	"kilo-code.new.agentManager.worktreePool": false,
+	"kilo-code.new.chat.shiftTabCyclesVariant": false,
+	"kilo-code.new.browserAutomation.useSystemChrome": false,
+	"kilo-code.new.showAutoApprovalReason": false,
+	"kilo-code.new.showShortcutHints": false,
+	"kilo-code.new.showTaskTimeline": false,
+	"kilo-code.new.showTokenThroughput": false,
+	"kilo-code.new.agentWorkStyle": "unset"
 }
