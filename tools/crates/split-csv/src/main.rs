@@ -81,7 +81,7 @@ fn plan(path: &Path, rows: u64) -> io::Result<Plan> {
         let start = record.position().map_or(0, |p| p.byte());
         if index > 0 {
             header_end.get_or_insert(start);
-            if data_rows % rows == 0 {
+            if data_rows.is_multiple_of(rows) {
                 boundaries.push(start);
             }
             data_rows += 1;
@@ -143,10 +143,10 @@ fn main() {
     let parts = plan.boundaries.len() - 1;
 
     // Check every target up front so a collision can't leave a half-written set
-    if !cli.force {
-        if let Some(existing) = (1..=parts).map(|n| part_path(&cli, n)).find(|p| p.exists()) {
-            die(&format!("{} already exists (use --force to overwrite)", existing.display()));
-        }
+    if !cli.force
+        && let Some(existing) = (1..=parts).map(|n| part_path(&cli, n)).find(|p| p.exists())
+    {
+        die(&format!("{} already exists (use --force to overwrite)", existing.display()));
     }
 
     if let Err(e) = fs::create_dir_all(&cli.output_dir).and_then(|()| write_parts(&cli, &plan)) {

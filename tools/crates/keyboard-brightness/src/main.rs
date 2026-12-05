@@ -6,7 +6,7 @@
 //!
 //! Needs https://github.com/rakalex/mac-brightnessctl on PATH.
 
-use std::io::{self, ErrorKind};
+use std::io::ErrorKind;
 use std::process::{self, Command};
 
 use clap::Parser;

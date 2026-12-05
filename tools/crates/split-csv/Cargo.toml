@@ -2,7 +2,7 @@
 name = "split-csv"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.100"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }

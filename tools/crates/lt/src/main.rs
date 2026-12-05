@@ -299,7 +299,7 @@ fn entries_table(entries: &[Entry], single_client: bool) -> String {
 
 fn summary_table(mut clients: Vec<Client>) -> String {
     // Most recently worked on first (stable, so ties keep file order)
-    clients.sort_by(|a, b| b.last.cmp(&a.last));
+    clients.sort_by_key(|c| std::cmp::Reverse(c.last));
     let columns = [left("id"), left("client"), right("hours"), left("last tracked")];
     let rows: Vec<Row> = clients
         .iter()
