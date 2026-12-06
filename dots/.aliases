@@ -13,8 +13,6 @@ alias sdci="npm install --prefer-online --force sdc-build-wp@latest && node -p \
 alias sdcl="sdc-build-wp-local --watch"
 alias sdclb="sdc-build-wp-local"
 
-alias z="zellij"
-
 alias ls="ls --color=auto"
 alias tree="tree -I 'node_modules|cache|test_*'"
 
