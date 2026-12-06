@@ -7,11 +7,9 @@ tap 'homebrew/services'
 
 cask '1password-cli', args: { appdir: '/Applications' }
 cask '1password', args: { appdir: '/Applications' }
-cask 'adobe-creative-cloud', args: { appdir: '/Applications' }
-case 'alcove', args: { appdir: '/Applications' }
+cask 'alcove', args: { appdir: '/Applications' }
 cask 'arq', args: { appdir: '/Applications' }
 cask 'autodesk-fusion', args: { appdir: '/Applications' }
-cask 'balenaetcher'
 cask 'basictex'
 cask 'chatgpt', args: { appdir: '/Applications' }
 cask 'claude', args: { appdir: '/Applications' }
@@ -28,8 +26,6 @@ cask 'hammerspoon/tap/hammerspoon2'
 cask 'handbrake'
 cask 'home-assistant'
 cask 'imageoptim', args: { appdir: '/Applications' }
-cask 'iterm2', args: { appdir: '/Applications' }
-cask 'jordanbaird-ice', args: { appdir: '/Applications' }
 cask 'karabiner-elements', args: { appdir: '/Applications' }
 cask 'local', args: { appdir: '/Applications' }
 cask 'lunar', args: { appdir: '/Applications' }
@@ -46,17 +42,12 @@ cask 'rex', args: { appdir: '/Applications' }
 cask 'sf-symbols'
 cask 'slack'
 cask 'spotify'
-cask 'suspicious-package'
 cask 't3-code', args: { appdir: '/Applications' }
 cask 'thaw', args: { appdir: '/Applications' }
-cask 'ultimaker-cura'
-cask 'vagrant', args: { appdir: '/Applications' }
-cask 'virtualbox', args: { appdir: '/Applications' }
 cask 'visual-studio-code', args: { appdir: '/Applications' }
 cask 'vivaldi', args: { appdir: '/Applications' }
 cask 'vnc-viewer'
 cask 'xquartz', args: { appdir: '/Applications' }
-cask 'zen', args: { appdir: '/Applications' }
 cask 'zoom'
 
 # get list of installed apps from the appstore: mas list

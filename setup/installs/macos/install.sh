@@ -107,11 +107,6 @@ defaults write com.apple.Terminal "Startup Window Settings" -string "$TERMINAL_T
 defaults write com.apple.terminal StringEncodings -array 4
 defaults write com.apple.terminal ShowLineMarks -int 0
 
-# iTerm2
-defaults write com.googlecode.iterm2.plist PrefsCustomFolder -string "$DOTFILES_ROOT/setup/installs/macos/iterm"
-defaults write com.googlecode.iterm2.plist LoadPrefsFromCustomFolder -bool true
-defaults write com.googlecode.iterm2 DisableWindowSizeSnap -integer 1
-
 # 1Password symlink
 mkdir -p ~/.1password && ln -sfn ~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock ~/.1password/agent.sock
 

@@ -2,7 +2,7 @@
 #
 #   make          same as make check
 #   make check    lint + test + rust
-#   make lint     shellcheck and a bash syntax check on every shell script
+#   make lint     shellcheck and a bash syntax check on every shell script, plus a Ruby syntax check of the Brewfile and Caskfile
 #   make test     the shell tests in tests/ (make test T=kill runs only files matching "kill")
 #   make rust     fmt check, clippy and tests for the Rust tools
 #   make fix      auto-format the Rust tools
@@ -19,6 +19,9 @@ lint:
 	@command -v shellcheck >/dev/null || { echo "shellcheck is not installed (brew install shellcheck)" >&2; exit 1; }
 	shellcheck -x -S warning $(SHELL_SCRIPTS)
 	@for f in $(SHELL_SCRIPTS); do bash -n "$$f" || exit 1; done
+	@# The Brewfile and Caskfile are Ruby; a typo there breaks `brew bundle` for the whole file
+	@command -v ruby >/dev/null || { echo "ruby is not installed" >&2; exit 1; }
+	@for f in setup/installs/homebrew/Brewfile setup/installs/homebrew/Caskfile; do ruby -c "$$f" >/dev/null || exit 1; done
 	@echo "lint ok"
 
 test:

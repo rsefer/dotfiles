@@ -37,7 +37,7 @@ make check
 
 | Command | What it does |
 | --- | --- |
-| `make lint` | `shellcheck` (needs `brew install shellcheck`) and a syntax check on every shell script |
+| `make lint` | `shellcheck` (needs `brew install shellcheck`) and a syntax check on every shell script, plus a Ruby syntax check of the Brewfile and Caskfile |
 | `make test` | Shell tests in `tests/`. `make test T=kill` runs only the files whose name contains "kill" |
 | `make rust` | `cargo fmt --check`, `clippy` and `cargo test` for `tools/` |
 | `make fix` | Auto-format the Rust tools |

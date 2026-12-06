@@ -24,7 +24,7 @@ make test T=kill    # only tests/*kill*.test.sh
 make fix            # cargo fmt
 ```
 
-- Shell scripts are linted with `shellcheck -x -S warning` and must also pass `bash -n`. A new script in `bin/`, `setup/`, `cron/` or `tests/` is picked up automatically.
+- Shell scripts are linted with `shellcheck -x -S warning` and must also pass `bash -n`. The Brewfile and Caskfile are Ruby and are syntax-checked with `ruby -c`. A new script in `bin/`, `setup/`, `cron/` or `tests/` is picked up automatically.
 - Files that are zsh (`dots/.zshrc`, `dots/.functions`, `dots/.aliases`, `zsh/`) cannot go through shellcheck. Check them with `zsh -n <file>` and `zsh -ic 'echo ok'`.
 - A change to `setup/` needs a test in `tests/` when it can be tested against a fake `HOME` (see `tests/initial.test.sh`). Add `tests/<name>.test.sh`; helpers are in `tests/helpers.sh`.
 

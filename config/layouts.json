@@ -19,7 +19,6 @@
 	],
 	"terminals": [
 		{ "name": "Terminal", "bundleID": "com.apple.Terminal" },
-		{ "name": "iTerm2", "bundleID": "com.googlecode.iterm2" },
 		{ "name": "Ghostty", "bundleID": "com.mitchellh.ghostty" },
 		{ "name": "Rex", "bundleID": "com.superlogical.rex" }
 	],
