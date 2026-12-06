@@ -19,7 +19,7 @@ install_brews () {
   if command -v brew >/dev/null 2>&1
   then
     info 'installing Homebrew brews Brewfile'
-  	cd "$DOTFILES_ROOT/setup/installs/homebrew"
+  	cd "$DOTFILES_ROOT/setup/installs/homebrew" || return 1
   	brew bundle --file='Brewfile'
   fi
 }
@@ -28,7 +28,7 @@ install_casks () {
   if command -v brew >/dev/null 2>&1
   then
     info 'installing Homebrew casks from Caskfile'
-  	cd "$DOTFILES_ROOT/setup/installs/homebrew"
+  	cd "$DOTFILES_ROOT/setup/installs/homebrew" || return 1
   	brew bundle --file='Caskfile'
   fi
 }

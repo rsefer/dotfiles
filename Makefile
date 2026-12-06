@@ -1,4 +1,4 @@
-# Everything CI runs, runnable locally:  make check
+# All the checks in one place:  make check (the pre-commit hook runs the relevant parts)
 #
 #   make          same as make check
 #   make check    lint + test + rust
@@ -6,10 +6,10 @@
 #   make test     the shell tests in tests/ (make test T=kill runs only files matching "kill")
 #   make rust     fmt check, clippy and tests for the Rust tools
 #   make fix      auto-format the Rust tools
-#   make hooks    run make check automatically before every git push
+#   make hooks    per-clone git setup: pre-commit checks, and keep Obsidian theme flips out of git
 
 SHELL_SCRIPTS := setup/initial setup/functions.sh \
-	$(wildcard setup/installs/*.sh setup/installs/*/install.sh cron/*.sh bin/* tests/run tests/*.sh)
+	$(wildcard setup/installs/*.sh setup/installs/*/install.sh setup/git-filters/* cron/*.sh bin/* tests/run tests/*.sh)
 
 .PHONY: check lint test rust fix hooks
 
@@ -33,7 +33,6 @@ rust:
 fix:
 	cd tools && cargo fmt --all
 
-# The hooks live in .githooks (tracked) rather than .git/hooks (not tracked)
+# Hooks live in .githooks (tracked) rather than .git/hooks (not tracked); see setup/installs/git.sh
 hooks:
-	git config core.hooksPath .githooks
-	@echo "git hooks enabled: .githooks/pre-push runs make check before every push"
+	DOTFILES_ROOT="$(CURDIR)" setup/installs/git.sh

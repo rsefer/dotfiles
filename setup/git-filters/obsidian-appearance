@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#
+# Git "clean" filter for dots/.obsidian/appearance.json (see .gitattributes).
+#
+# Obsidian rewrites "theme" to "moonstone" (light) or "obsidian" (dark) every time macOS
+# switches appearance, which would show up as a change in git all day. Git runs this on
+# the way in, so the repo always records "system" (follow the OS) and the file on disk
+# is left exactly as Obsidian wrote it. Only the value of the exact key "theme" is
+# touched; "cssTheme" and everything else pass through unchanged.
+#
+# Enabled per clone by setup/installs/git.sh (`make hooks`).
+
+sed -E 's/^([[:space:]]*"theme"[[:space:]]*:[[:space:]]*")[^"]*(")/\1system\2/'

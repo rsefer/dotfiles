@@ -29,7 +29,7 @@ Put anything that only applies to one machine (installer-injected `PATH` lines, 
 
 ## Checks
 
-Run everything CI runs with one command:
+Run all the checks with one command:
 
 ```sh
 make check
@@ -41,9 +41,9 @@ make check
 | `make test` | Shell tests in `tests/`. `make test T=kill` runs only the files whose name contains "kill" |
 | `make rust` | `cargo fmt --check`, `clippy` and `cargo test` for `tools/` |
 | `make fix` | Auto-format the Rust tools |
-| `make hooks` | Run `make check` automatically before every `git push` (`setup/initial` enables this too). Skip once with `git push --no-verify` |
+| `make hooks` | Per-clone git setup (`setup/initial` does this too): a pre-commit hook runs `make lint test` when shell scripts, tests or the Makefile are staged and `make rust` when `tools/` is, so dotfile-only commits stay instant. Skip once with `git commit --no-verify` |
 
-The tests only use temporary folders and a fake home, never your real config. To add one, create `tests/<name>.test.sh` (see `tests/helpers.sh` for the `assert_*` helpers); `tests/run` picks it up. Notes for AI coding agents are in [AGENTS.md](AGENTS.md). GitHub Actions (`.github/workflows/ci.yml`) calls the same `make` targets.
+The tests only use temporary folders and a fake home, never your real config. To add one, create `tests/<name>.test.sh` (see `tests/helpers.sh` for the `assert_*` helpers); `tests/run` picks it up. Notes for AI coding agents are in [AGENTS.md](AGENTS.md).
 
 ## Rust tools
 

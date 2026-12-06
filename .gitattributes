@@ -1,0 +1,2 @@
+# Obsidian flips "theme" with the OS light/dark mode; record it as "system" (see the filter script)
+dots/.obsidian/appearance.json filter=obsidian-appearance

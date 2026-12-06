@@ -81,7 +81,7 @@ if test "$(uname)" = "Darwin"; then
 fi
 
 step_dry_run_ok 'link dotfiles' "$DOTFILES_ROOT/setup/installs/dotfiles.sh"
-step 'git hooks' git -C "$DOTFILES_ROOT" config core.hooksPath .githooks
+step 'git hooks and filters' "$DOTFILES_ROOT/setup/installs/git.sh"
 
 if test "$(uname)" = "Darwin"; then
 	step 'launch Hammerspoon' open -a Hammerspoon

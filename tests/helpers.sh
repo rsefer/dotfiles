@@ -11,6 +11,14 @@ export DOTFILES_ROOT="$REPO_ROOT"
 # Never let the caller's settings leak into a test
 unset ASSUME_YES DRY_RUN SUDO_KEEPALIVE_PID overwrite_all backup_all skip_all
 
+# When a git hook runs the tests, git exports GIT_INDEX_FILE, GIT_DIR and friends. Tests that
+# create their own temporary repos must not see them, or they would act on the real repo.
+for _git_var in $(git rev-parse --local-env-vars 2>/dev/null)
+do
+	unset "$_git_var"
+done
+unset _git_var
+
 PASSED=0
 FAILED=0
 
