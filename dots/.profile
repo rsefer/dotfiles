@@ -21,9 +21,16 @@ else
 fi
 export SHELL_NAME
 
-export LDFLAGS="-L/opt/homebrew/opt/curl/lib"
-export CPPFLAGS="-I/opt/homebrew/opt/curl/include"
-export PKG_CONFIG_PATH="/opt/homebrew/opt/curl/lib/pkgconfig"
+# Build against Homebrew's curl when it's installed (Apple Silicon: /opt/homebrew, Intel: /usr/local)
+for _brew_prefix in /opt/homebrew /usr/local; do
+	if [ -d "$_brew_prefix/opt/curl" ]; then
+		export LDFLAGS="-L$_brew_prefix/opt/curl/lib"
+		export CPPFLAGS="-I$_brew_prefix/opt/curl/include"
+		export PKG_CONFIG_PATH="$_brew_prefix/opt/curl/lib/pkgconfig"
+		break
+	fi
+done
+unset _brew_prefix
 
 export GOPATH="${GOPATH:-$HOME/go}"
 

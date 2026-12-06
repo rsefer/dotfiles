@@ -16,7 +16,10 @@ const STEP: f64 = 0.1;
 const BAR_CELLS: u32 = 10;
 
 #[derive(Parser)]
-#[command(name = "keyboard-brightness", about = "Change the keyboard backlight brightness")]
+#[command(
+    name = "keyboard-brightness",
+    about = "Change the keyboard backlight brightness"
+)]
 struct Cli {
     /// `up`, `down`, or a level: 0-1 (0.4) or a percentage above 1 (40)
     #[arg(default_value = "up", value_name = "up|down|LEVEL")]
@@ -68,11 +71,19 @@ fn parse_current(output: &str) -> Option<f64> {
 
 /// `Brightness set to: 0.20` -> 0.20
 fn parse_set(output: &str) -> Option<f64> {
-    output.split_once(": ")?.1.split_whitespace().next()?.parse().ok()
+    output
+        .split_once(": ")?
+        .1
+        .split_whitespace()
+        .next()?
+        .parse()
+        .ok()
 }
 
 fn bar(percent: u32) -> String {
-    (0..BAR_CELLS).map(|i| if i * 10 < percent { '■' } else { '□' }).collect()
+    (0..BAR_CELLS)
+        .map(|i| if i * 10 < percent { '■' } else { '□' })
+        .collect()
 }
 
 fn die(message: &str) -> ! {
@@ -82,10 +93,13 @@ fn die(message: &str) -> ! {
 
 /// Run mac-brightnessctl and return its stdout.
 fn brightnessctl(args: &[&str]) -> String {
-    let output = Command::new(TOOL).args(args).output().unwrap_or_else(|e| match e.kind() {
-        ErrorKind::NotFound => die(&format!("{TOOL} not found in PATH")),
-        _ => die(&format!("cannot run {TOOL}: {e}")),
-    });
+    let output = Command::new(TOOL)
+        .args(args)
+        .output()
+        .unwrap_or_else(|e| match e.kind() {
+            ErrorKind::NotFound => die(&format!("{TOOL} not found in PATH")),
+            _ => die(&format!("cannot run {TOOL}: {e}")),
+        });
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         die(&format!("{TOOL} failed: {}", stderr.trim()));

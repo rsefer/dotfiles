@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #
 # convert pdf to appear as if it was scanned
 #
@@ -6,10 +6,11 @@
 
 
 OUT=$(basename "$1" .pdf)
+# -density must come before the input file
 magick \
-	-density 130 \ # must be before input file
+	-density 130 \
 	"$1" \
-	-rotate "$([ $((RANDOM % 2)) -eq 1 ] && echo -)0.$(($RANDOM % 4 + 5))" \
+	-rotate "$([ $((RANDOM % 2)) -eq 1 ] && echo -)0.$((RANDOM % 4 + 5))" \
 	-attenuate 0.2 +noise Multiplicative \
 	-sharpen 0x1.0 \
 	-colorspace Gray \

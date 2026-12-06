@@ -2,7 +2,7 @@
 #
 # see more here: https://macos-defaults.com
 
-source $DOTFILES_ROOT/setup/functions.sh
+source "$DOTFILES_ROOT/setup/functions.sh"
 
 if test "$(uname)" = "Darwin"
 then
@@ -10,7 +10,14 @@ then
 info 'setting macOS defaults'
 
 osascript -e 'tell application "System Preferences" to quit'
-sudo -v
+
+# Ask for the password once (setup/initial already did, and keeps it fresh; this covers
+# running the script on its own). Stops renewing when the script exits.
+if [ -z "${SUDO_KEEPALIVE_PID:-}" ]
+then
+	start_sudo_keepalive
+	trap stop_sudo_keepalive EXIT
+fi
 
 # Dock
 defaults write com.apple.dock tilesize -int 25 # icon size
@@ -18,10 +25,10 @@ defaults write com.apple.dock orientation -string right # position
 defaults write com.apple.dock autohide-time-modifier -float 0 # no hide/show delay
 defaults write com.apple.dock autohide-delay -float 0 # no hide delay
 defaults write com.apple.dock show-process-indicators -bool true # show indicators for open applications
-defaults write com.apple.sock show-recents -bool false # don't show recently used applications
+defaults write com.apple.dock show-recents -bool false # don't show recently used applications
 
 APPS=(
-	"System Preferences"
+	"System Settings"
 	"1Password"
 	"Fantastical"
 	"Mimestream"
@@ -44,13 +51,21 @@ APPS=(
 	"Obsidian"
 )
 DIRECTORIES=(
-	"~/Downloads"
+	"$HOME/Downloads"
 )
 for APP in "${APPS[@]}"; do
-  echo "dockutil --no-restart --add \"/Applications/$APP.app\""
+	app_path=""
+	for dir in /Applications /System/Applications; do
+		[ -d "$dir/$APP.app" ] && app_path="$dir/$APP.app" && break
+	done
+	if [ -n "$app_path" ]; then
+		dockutil --no-restart --add "$app_path"
+	else
+		info "skipping Dock item, $APP.app is not installed"
+	fi
 done
 for DIRECTORY in "${DIRECTORIES[@]}"; do
-  echo "dockutil --no-restart --add \"$DIRECTORY\""
+	dockutil --no-restart --add "$DIRECTORY"
 done
 
 killall Dock
@@ -73,11 +88,12 @@ defaults write com.apple.desktopservices DSDontWriteUSBStores -bool TRUE
 defaults write com.google.Chrome ExternalProtocolDialogShowAlwaysOpenCheckbox -bool true # disable "open this link in [application]" permission dialog
 defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false # save to file system by default, not iCloud
 defaults write com.apple.BluetoothAudioAgent "Apple Bitpool Min (editable)" -int 40 # Increase sound quality for Bluetooth headphones/headsets
-defaults write com.apple.screenscapture location ~/Downloads # screen capture location
 defaults write -g AppleFontSmoothing -int 0 # Disable font smoothing
 defaults write com.apple.dt.Xcode XcodeCloudUpsellPromptEnabled -bool false # disable XCode ad prompts
 
-sudo systemsetup -setrestartfreeze on # restart on freeze
+# restart on freeze. systemsetup is deprecated and some of its options are not supported
+# on Apple Silicon, so don't let a refusal stop the rest of the script.
+sudo systemsetup -setrestartfreeze on || info 'could not enable restart on freeze (not supported on this Mac?)'
 
 # # Install SF Mono font
 # cp -R /Applications/Utilities/Terminal.app/Contents/Resources/Fonts/. /Library/Fonts/
@@ -97,14 +113,13 @@ defaults write com.googlecode.iterm2.plist LoadPrefsFromCustomFolder -bool true
 defaults write com.googlecode.iterm2 DisableWindowSizeSnap -integer 1
 
 # 1Password symlink
-mkdir -p ~/.1password && ln -s ~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock ~/.1password/agent.sock
+mkdir -p ~/.1password && ln -sfn ~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock ~/.1password/agent.sock
 
 # localhost SSL
 info "creating local ssl"
 
-mkdir $LOCALHOSTSSLDIR
-mkdir $LOCALHOSTSSLDIR/domains
-cd $LOCALHOSTSSLDIR
+mkdir -p "$LOCALHOSTSSLDIR/domains"
+cd "$LOCALHOSTSSLDIR" || exit 1
 
 local-ssl
 

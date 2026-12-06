@@ -77,7 +77,10 @@ struct Column {
 }
 
 const fn left(title: &'static str) -> Column {
-    Column { title, right: false }
+    Column {
+        title,
+        right: false,
+    }
 }
 const fn right(title: &'static str) -> Column {
     Column { title, right: true }
@@ -106,12 +109,20 @@ fn render_table(columns: &[Column], rows: &[Row], footer: Option<Vec<String>>) -
             .zip(cells)
             .map(|((col, &w), cell)| {
                 let fill = " ".repeat(w - width(cell));
-                if col.right { format!("{fill}{cell}") } else { format!("{cell}{fill}") }
+                if col.right {
+                    format!("{fill}{cell}")
+                } else {
+                    format!("{cell}{fill}")
+                }
             })
             .collect();
         padded.join("  ").trim_end().to_string()
     };
-    let rule = dim(&widths.iter().map(|&w| "─".repeat(w)).collect::<Vec<_>>().join("  "));
+    let rule = dim(&widths
+        .iter()
+        .map(|&w| "─".repeat(w))
+        .collect::<Vec<_>>()
+        .join("  "));
 
     let titles: Vec<String> = columns.iter().map(|c| c.title.to_string()).collect();
     let mut lines = vec![bold(&line(&titles)), rule.clone()];
@@ -137,7 +148,10 @@ fn format_day(day: NaiveDate) -> String {
 }
 
 fn relative_day(day: NaiveDate) -> String {
-    let delta = Local::now().date_naive().signed_duration_since(day).num_days();
+    let delta = Local::now()
+        .date_naive()
+        .signed_duration_since(day)
+        .num_days();
     match delta {
         0 => "today".into(),
         1 => "yesterday".into(),
@@ -178,23 +192,34 @@ fn io_message(e: &io::Error) -> String {
 }
 
 fn csv_reader(file: File) -> csv::Reader<File> {
-    csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(file)
+    csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .from_reader(file)
 }
 
 fn csv_writer<W: Write>(w: W) -> csv::Writer<W> {
     // Matches the CRLF endings the existing file already uses
-    csv::WriterBuilder::new().terminator(csv::Terminator::CRLF).flexible(true).from_writer(w)
+    csv::WriterBuilder::new()
+        .terminator(csv::Terminator::CRLF)
+        .flexible(true)
+        .from_writer(w)
 }
 
 fn is_header(record: &csv::StringRecord) -> bool {
-    record.get(0).is_some_and(|c| c.trim().eq_ignore_ascii_case(HEADER[0]))
+    record
+        .get(0)
+        .is_some_and(|c| c.trim().eq_ignore_ascii_case(HEADER[0]))
 }
 
 fn parse_entry(record: &csv::StringRecord) -> Result<Entry, String> {
     if record.len() < 5 {
         return Err("expected 5 columns".into());
     }
-    let minutes = record[2].trim().parse::<i64>().map_err(|e| format!("bad minutes {:?}: {e}", &record[2]))?;
+    let minutes = record[2]
+        .trim()
+        .parse::<i64>()
+        .map_err(|e| format!("bad minutes {:?}: {e}", &record[2]))?;
     let date = NaiveDate::parse_from_str(record[4].trim(), "%Y-%m-%d")
         .map_err(|e| format!("bad date {:?}: {e}", &record[4]))?;
     Ok(Entry {
@@ -213,7 +238,11 @@ fn load_entries(client_id: Option<&str>) -> Vec<Entry> {
     let file = match File::open(&path) {
         Ok(f) => f,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return vec![],
-        Err(e) => die(&format!("cannot read {}: {}", path.display(), io_message(&e))),
+        Err(e) => die(&format!(
+            "cannot read {}: {}",
+            path.display(),
+            io_message(&e)
+        )),
     };
 
     let mut entries = Vec::new();
@@ -221,7 +250,10 @@ fn load_entries(client_id: Option<&str>) -> Vec<Entry> {
         let record = match result {
             Ok(r) => r,
             Err(e) => {
-                warn(&format!("skipping unreadable row in {}: {e}", path.display()));
+                warn(&format!(
+                    "skipping unreadable row in {}: {e}",
+                    path.display()
+                ));
                 continue;
             }
         };
@@ -277,7 +309,11 @@ fn entries_table(entries: &[Entry], single_client: bool) -> String {
         if last_day.is_some_and(|d| d != e.date) {
             rows.push(Row::Rule);
         }
-        let day = if last_day == Some(e.date) { String::new() } else { format_day(e.date) };
+        let day = if last_day == Some(e.date) {
+            String::new()
+        } else {
+            format_day(e.date)
+        };
         last_day = Some(e.date);
 
         let mut cells = vec![day, e.time.clone()];
@@ -300,7 +336,12 @@ fn entries_table(entries: &[Entry], single_client: bool) -> String {
 fn summary_table(mut clients: Vec<Client>) -> String {
     // Most recently worked on first (stable, so ties keep file order)
     clients.sort_by_key(|c| std::cmp::Reverse(c.last));
-    let columns = [left("id"), left("client"), right("hours"), left("last tracked")];
+    let columns = [
+        left("id"),
+        left("client"),
+        right("hours"),
+        left("last tracked"),
+    ];
     let rows: Vec<Row> = clients
         .iter()
         .map(|c| {
@@ -313,7 +354,12 @@ fn summary_table(mut clients: Vec<Client>) -> String {
         })
         .collect();
     let total: i64 = clients.iter().map(|c| c.minutes).sum();
-    let footer = vec![String::new(), "total".into(), format_hours(total), String::new()];
+    let footer = vec![
+        String::new(),
+        "total".into(),
+        format_hours(total),
+        String::new(),
+    ];
     render_table(&columns, &rows, Some(footer))
 }
 
@@ -345,13 +391,21 @@ fn view_all() {
 }
 
 fn client_time(client_id: &str) {
-    out(&load_entries(Some(client_id)).iter().map(|e| e.minutes).sum::<i64>().to_string());
+    out(&load_entries(Some(client_id))
+        .iter()
+        .map(|e| e.minutes)
+        .sum::<i64>()
+        .to_string());
 }
 
 /// '30', '-15', '30m', '1.5h', '1h30m' -> integer minutes
 fn parse_minutes(value: &str) -> Result<i64, String> {
     let err = || format!("cannot understand time {value:?} (try 30, -15, 45m, 1.5h or 1h30m)");
-    let text: String = value.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase();
+    let text: String = value
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_lowercase();
     let (negative, rest) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),
@@ -371,14 +425,19 @@ fn parse_minutes(value: &str) -> Result<i64, String> {
         };
         let mut total = 0.0;
         if let Some(h) = hours {
-            let valid = !h.is_empty() && h.bytes().all(|b| b.is_ascii_digit() || b == b'.') && h.matches('.').count() <= 1;
+            let valid = !h.is_empty()
+                && h.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+                && h.matches('.').count() <= 1;
             if !valid {
                 return Err(err());
             }
             total += h.parse::<f64>().map_err(|_| err())? * 60.0;
         }
         if !mins.is_empty() {
-            let digits = mins.trim_end_matches("ins").trim_end_matches("in").trim_end_matches('m');
+            let digits = mins
+                .trim_end_matches("ins")
+                .trim_end_matches("in")
+                .trim_end_matches('m');
             if !all_digits(digits) || !mins.starts_with(digits) || mins.len() == digits.len() {
                 return Err(err());
             }
@@ -410,7 +469,11 @@ fn add_row(client_id: &str, client_name: &str, time_value: &str) {
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             fs::create_dir_all(parent)?;
         }
-        let mut file = OpenOptions::new().read(true).append(true).create(true).open(&path)?;
+        let mut file = OpenOptions::new()
+            .read(true)
+            .append(true)
+            .create(true)
+            .open(&path)?;
         file.lock()?; // released when the file is dropped
 
         let size = file.metadata()?.len();
@@ -443,10 +506,17 @@ fn add_row(client_id: &str, client_name: &str, time_value: &str) {
         file.write_all(&buffer)
     };
     if let Err(e) = write() {
-        die(&format!("cannot write {}: {}", path.display(), io_message(&e)));
+        die(&format!(
+            "cannot write {}: {}",
+            path.display(),
+            io_message(&e)
+        ));
     }
 
-    let total: i64 = load_entries(Some(client_id)).iter().map(|e| e.minutes).sum();
+    let total: i64 = load_entries(Some(client_id))
+        .iter()
+        .map(|e| e.minutes)
+        .sum();
     let abs = minutes.abs();
     out(&format!(
         "{} {abs} minute{} {} {client_name} {}",
@@ -459,10 +529,15 @@ fn add_row(client_id: &str, client_name: &str, time_value: &str) {
 
 fn clear_client(client_id: &str, assume_yes: bool) {
     let entries = load_entries(Some(client_id));
-    let Some(last) = entries.last() else { die(&format!("client #{client_id} not found")) };
+    let Some(last) = entries.last() else {
+        die(&format!("client #{client_id} not found"))
+    };
 
     out("");
-    out(&bold(&format!("Clearing client #{client_id} - {}", last.name)));
+    out(&bold(&format!(
+        "Clearing client #{client_id} - {}",
+        last.name
+    )));
     out("");
     out(&entries_table(&entries, true));
     out("");
@@ -482,7 +557,13 @@ fn clear_client(client_id: &str, assume_yes: bool) {
     }
 
     let path = hours_file();
-    let fail = |e: io::Error| -> ! { die(&format!("cannot update {}: {}", path.display(), io_message(&e))) };
+    let fail = |e: io::Error| -> ! {
+        die(&format!(
+            "cannot update {}: {}",
+            path.display(),
+            io_message(&e)
+        ))
+    };
 
     // Work on raw rows so every unrelated line is preserved exactly as it was
     let mut kept: Vec<csv::StringRecord> = Vec::new();
@@ -524,7 +605,10 @@ fn clear_client(client_id: &str, assume_yes: bool) {
     let n = entries.len();
     out(&format!(
         "{}{}",
-        green(&format!("Removed {n} {}.", if n == 1 { "entry" } else { "entries" })),
+        green(&format!(
+            "Removed {n} {}.",
+            if n == 1 { "entry" } else { "entries" }
+        )),
         dim(&format!(" Backup: {}", backup.display())),
     ));
 }
@@ -538,7 +622,10 @@ fn backup_path(path: &Path) -> PathBuf {
 fn open_file() {
     let path = hours_file();
     if !path.exists() {
-        die(&format!("{} does not exist yet (log some time with \"lt add\")", path.display()));
+        die(&format!(
+            "{} does not exist yet (log some time with \"lt add\")",
+            path.display()
+        ));
     }
     if let Err(e) = Command::new("open").arg("-e").arg(&path).status() {
         die(&format!("cannot run open: {e}"));

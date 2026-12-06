@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+# Shared helpers for the setup scripts; sourced, never run on its own.
 BRACKETSTART="\r\n[ "
 BRACKETEND=" ] "
 LINEEND="\n"
@@ -35,30 +37,90 @@ user () {
   message "$1" "??" $COLORYELLOW
 }
 
+# readyn "question"
+# Asks a yes/no question and leaves the answer in $REPLY. With --yes
+# (ASSUME_YES=1) it answers "y" without waiting.
 readyn () {
 	user "$1"
-  read -n 1 -r
-	echo "\n"
+	if [ "${ASSUME_YES:-0}" = "1" ]
+	then
+		REPLY=y
+		echo "y (--yes)"
+		return 0
+	fi
+	read -n 1 -r
+	echo
 }
 
+# Keep sudo's password timestamp fresh so a long setup asks for it once.
+# start_sudo_keepalive asks for the password if needed and renews it in the
+# background until stop_sudo_keepalive (or the parent process) ends.
+start_sudo_keepalive () {
+	[ -n "${SUDO_KEEPALIVE_PID:-}" ] && return 0
+	sudo -v || return 1
+	(
+		while true
+		do
+			sudo -n true 2>/dev/null || exit
+			sleep 50
+			kill -0 "$$" 2>/dev/null || exit
+		done
+	) >/dev/null 2>&1 &
+	export SUDO_KEEPALIVE_PID=$!
+}
+
+stop_sudo_keepalive () {
+	if [ -n "${SUDO_KEEPALIVE_PID:-}" ]
+	then
+		kill "$SUDO_KEEPALIVE_PID" 2>/dev/null
+		unset SUDO_KEEPALIVE_PID
+	fi
+}
+
+# link_file SRC DST
+#
+# Symlinks DST to SRC. If DST already exists and isn't that link, asks whether to
+# skip, overwrite or back it up (set overwrite_all, backup_all or skip_all to
+# "true" to answer for every file). Two environment switches change this:
+#
+#   ASSUME_YES=1  doesn't ask; existing files are backed up (never deleted)
+#   DRY_RUN=1     changes nothing; reports what would happen
 link_file () {
   local src=$1 dst=$2
 
-  local overwrite= backup= skip=
+  local overwrite="" backup="" skip=""
   local action=
 
-  if [ -f "$dst" -o -d "$dst" -o -L "$dst" ]
+  if [ -f "$dst" ] || [ -d "$dst" ] || [ -L "$dst" ]
   then
 
-    if [ "$overwrite_all" == "false" ] && [ "$backup_all" == "false" ] && [ "$skip_all" == "false" ]
+    if [ "${overwrite_all:-false}" == "false" ] && [ "${backup_all:-false}" == "false" ] && [ "${skip_all:-false}" == "false" ]
     then
 
-      local currentSrc="$(readlink $dst)"
+      local currentSrc
+      currentSrc="$(readlink "$dst")"
+      currentSrc="${currentSrc%/}"  # ignore a trailing slash on an existing link target
 
       if [ "$currentSrc" == "$src" ]
       then
 
         skip=true;
+
+      elif [ "${DRY_RUN:-0}" = "1" ]
+      then
+
+        if [ "${ASSUME_YES:-0}" = "1" ]
+        then
+          info "would back up existing $dst and link it"
+        else
+          info "would ask what to do with existing $dst (--yes backs it up)"
+        fi
+        return 0
+
+      elif [ "${ASSUME_YES:-0}" = "1" ]
+      then
+
+        backup=true;
 
       else
 
@@ -87,9 +149,20 @@ link_file () {
 
     fi
 
-    overwrite=${overwrite:-$overwrite_all}
-    backup=${backup:-$backup_all}
-    skip=${skip:-$skip_all}
+    overwrite=${overwrite:-${overwrite_all:-}}
+    backup=${backup:-${backup_all:-}}
+    skip=${skip:-${skip_all:-}}
+
+    if [ "${DRY_RUN:-0}" = "1" ]
+    then
+      if [ "$skip" == "true" ]
+      then
+        success "already linked: $dst"
+      else
+        info "would replace existing $dst"
+      fi
+      return 0
+    fi
 
     if [ "$overwrite" == "true" ]
     then
@@ -99,8 +172,13 @@ link_file () {
 
     if [ "$backup" == "true" ]
     then
-      mv "$dst" "${dst}.backup"
-      success "moved $dst to ${dst}.backup"
+      local backup_path="${dst}.backup"
+      if [ -e "$backup_path" ] || [ -L "$backup_path" ]
+      then
+        backup_path="${dst}.backup.$(date +%Y%m%d%H%M%S)"
+      fi
+      mv "$dst" "$backup_path"
+      success "moved $dst to $backup_path"
     fi
 
     if [ "$skip" == "true" ]
@@ -111,8 +189,16 @@ link_file () {
 
   if [ "$skip" != "true" ]  # "false" or empty
   then
-    ln -s "$1" "$2"
-    success "linked $1 to $2"
+    if [ "${DRY_RUN:-0}" = "1" ]
+    then
+      info "would link $src to $dst"
+    elif ln -s "$src" "$dst"
+    then
+      success "linked $src to $dst"
+    else
+      fail "could not link $src to $dst"
+      return 1
+    fi
   fi
 }
 
@@ -146,10 +232,12 @@ link_files_in () {
     files+=("$src")
   done < <(find "$src_dir" -type f ! -name '.DS_Store' -print0)
 
+  local status=0
   for src in "${files[@]}"
   do
     dst="$dst_dir/${src#"$src_dir"/}"
-    mkdir -p "$(dirname "$dst")"
-    link_file "$src" "$dst"
+    [ "${DRY_RUN:-0}" = "1" ] || mkdir -p "$(dirname "$dst")"
+    link_file "$src" "$dst" || status=1
   done
+  return $status
 }

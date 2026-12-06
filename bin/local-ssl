@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #
 # create localhost + site domains for Local SSL
 
@@ -14,6 +14,6 @@ LOCAL_SITE_DOMAINS_STRING=$(IFS=" "; echo "${LOCAL_SITE_DOMAINS[*]}")
 # DOMAINS=("${DEFAULT_DOMAINS[@]}" "${LOCAL_SITE_DOMAINS[@]}")
 DOMAINS=$(echo "${DEFAULT_DOMAINS[@]}" $LOCAL_SITE_DOMAINS_STRING)
 
-cd $LOCALHOSTSSLDIR
+cd "$LOCALHOSTSSLDIR" || exit 1
 
 mkcert -install -cert-file cert.pem -key-file key.pem $DOMAINS

@@ -9,8 +9,41 @@ Raycast config used to be included here but is now in a [separate repository](ht
 ## Initial Setup
 
 1. Authenticate locally with [GitHub](https://help.github.com/articles/connecting-to-github-with-ssh/).
-2. `cd ~/ && export DOTFILES_ROOT=~/dotfiles && git clone --recursive https://github.com/rsefer/dotfiles.git && source dotfiles/setup/initial`
-3. Add necessary config files in all `util` repositories
+2. `cd ~/ && git clone --recursive https://github.com/rsefer/dotfiles.git && bash dotfiles/setup/initial`
+3. Open a new terminal (or run `exec zsh`) to load the new config.
+
+`setup/initial` takes two options:
+
+- `--dry-run` (`-n`) changes nothing. It lists the steps and shows what linking would do, so it's a safe way to see what a run on a machine would touch.
+- `--yes` (`-y`) answers every question with "yes" for an unattended run. Existing files that are in the way of a link are moved to `<name>.backup` and never deleted. It still asks for your password once (sudo).
+
+A failing step doesn't stop the others. They're listed at the end and the exit status is 1.
+
+### Obsidian plugins
+
+Only each plugin's settings (`data.json`) are tracked, not the third-party plugin or theme code. On a new machine, install the plugins listed in `dots/.obsidian/community-plugins.json` and the Minimal theme from within Obsidian; the tracked settings are picked up automatically.
+
+### Machine-specific shell config
+
+Put anything that only applies to one machine (installer-injected `PATH` lines, work-only settings) in `~/.zshrc.local`. It isn't tracked, and `dots/.zshrc` sources it if it exists.
+
+## Checks
+
+Run everything CI runs with one command:
+
+```sh
+make check
+```
+
+| Command | What it does |
+| --- | --- |
+| `make lint` | `shellcheck` (needs `brew install shellcheck`) and a syntax check on every shell script |
+| `make test` | Shell tests in `tests/`. `make test T=kill` runs only the files whose name contains "kill" |
+| `make rust` | `cargo fmt --check`, `clippy` and `cargo test` for `tools/` |
+| `make fix` | Auto-format the Rust tools |
+| `make hooks` | Run `make check` automatically before every `git push` (`setup/initial` enables this too). Skip once with `git push --no-verify` |
+
+The tests only use temporary folders and a fake home, never your real config. To add one, create `tests/<name>.test.sh` (see `tests/helpers.sh` for the `assert_*` helpers); `tests/run` picks it up. Notes for AI coding agents are in [AGENTS.md](AGENTS.md). GitHub Actions (`.github/workflows/ci.yml`) calls the same `make` targets.
 
 ## Rust tools
 

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#
+# Runs every tests/*.test.sh, each in its own process. Pass a word to run only the
+# files whose name contains it:  tests/run kill   ->  tests/kill-port.test.sh
+#
+# Tests only touch temporary folders (a fake home), never your real config.
+
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+
+failed=()
+ran=0
+for test_file in *.test.sh
+do
+	case "$test_file" in *"${1:-}"*) ;; *) continue ;; esac
+	ran=$((ran + 1))
+	printf '\033[1m%s\033[0m\n' "$test_file"
+	bash "./$test_file" || failed+=("$test_file")
+	echo
+done
+
+if [ "$ran" -eq 0 ]
+then
+	echo "no tests match '${1:-}'" >&2
+	exit 2
+fi
+
+if [ "${#failed[@]}" -gt 0 ]
+then
+	printf '\033[31mfailed:\033[0m %s\n' "${failed[*]}"
+	exit 1
+fi
+printf '\033[32mall %s test files passed\033[0m\n' "$ran"

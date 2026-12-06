@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source $DOTFILES_ROOT/setup/functions.sh
+source "$DOTFILES_ROOT/setup/functions.sh"
 
 info 'installing dotfiles'
 
@@ -24,28 +24,55 @@ is_file_linked_dir () {
 	return 1
 }
 
+# paths_in DIR [find args...]: fills PATHS with DIR's top-level entries (names with
+# spaces are fine). Collected up front because link_file may prompt, and a prompt
+# must read the terminal, not the find.
+paths_in () {
+	local dir=$1 path
+	shift
+	PATHS=()
+	while IFS= read -r -d '' path
+	do
+		PATHS+=("$path")
+	done < <(find -H "$dir" -mindepth 1 -maxdepth 1 ! -name '.DS_Store' "$@" -print0 | sort -z)
+}
+
+status=0
 overwrite_all=false backup_all=false skip_all=false
-for src in $(find -H "$DOTFILES_ROOT/dots" -maxdepth 1 -name '.*' ! -name '.DS_Store' ! -name '.config' -not -path '..' -not -path '.' -not -path '*.git*')
+
+# Everything dotted at the top of dots/ is linked into ~, except .config (below) and .git
+paths_in "$DOTFILES_ROOT/dots" -name '.*' ! -name '.config' ! -name '.git'
+for src in "${PATHS[@]}"
 do
-	is_file_linked_dir "$(basename "${src}")" && continue
-	dst="$HOME/$(basename "${src}")"
-	link_file "$src" "$dst"
+	is_file_linked_dir "$(basename "$src")" && continue
+	link_file "$src" "$HOME/$(basename "$src")" || status=1
 done
 
 for entry in "${FILE_LINKED_DIRS[@]}"; do
-	link_files_in "$DOTFILES_ROOT/dots/${entry%%|*}" "$HOME/${entry#*|}"
+	link_files_in "$DOTFILES_ROOT/dots/${entry%%|*}" "$HOME/${entry#*|}" || status=1
 done
 
-# .config is treated differently
-for src in $(find -H "$DOTFILES_ROOT/dots/.config" -maxdepth 1 ! -name '.DS_Store' ! -name '.config' -not -path '..' -not -path '.' -not -path '*.git*')
+# .config is treated differently: its entries are linked into ~/.config one by one
+[ "${DRY_RUN:-0}" = "1" ] || mkdir -p "$HOME/.config"
+paths_in "$DOTFILES_ROOT/dots/.config"
+for src in "${PATHS[@]}"
 do
-	dst="$HOME/.config/$(basename "${src}")"
-	link_file "$src" "$dst"
+	link_file "$src" "$HOME/.config/$(basename "$src")" || status=1
 done
 
+# Vim plugins are downloaded state, not config: they live in a real ~/.vim, not in this repo
 info 'installing Vim plugins'
-if [[ ! -d $DOTFILES_ROOT/dots/.vim/bundle/Vundle.vim ]]; then
-	git clone https://github.com/VundleVim/Vundle.vim.git $DOTFILES_ROOT/dots/.vim/bundle/Vundle.vim
+if [ "${DRY_RUN:-0}" = "1" ]
+then
+	info 'would install Vundle and run :PluginInstall'
+elif ! command -v vim >/dev/null 2>&1
+then
+	fail 'vim is not installed, skipping Vim plugins'
+else
+	if [[ ! -d $HOME/.vim/bundle/Vundle.vim ]]; then
+		git clone https://github.com/VundleVim/Vundle.vim.git "$HOME/.vim/bundle/Vundle.vim" || status=1
+	fi
+	vim +PluginInstall +qall || status=1
 fi
 
-vim +PluginInstall +qall
+exit $status

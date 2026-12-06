@@ -1,0 +1,39 @@
+# Everything CI runs, runnable locally:  make check
+#
+#   make          same as make check
+#   make check    lint + test + rust
+#   make lint     shellcheck and a bash syntax check on every shell script
+#   make test     the shell tests in tests/ (make test T=kill runs only files matching "kill")
+#   make rust     fmt check, clippy and tests for the Rust tools
+#   make fix      auto-format the Rust tools
+#   make hooks    run make check automatically before every git push
+
+SHELL_SCRIPTS := setup/initial setup/functions.sh \
+	$(wildcard setup/installs/*.sh setup/installs/*/install.sh cron/*.sh bin/* tests/run tests/*.sh)
+
+.PHONY: check lint test rust fix hooks
+
+check: lint test rust
+
+lint:
+	@command -v shellcheck >/dev/null || { echo "shellcheck is not installed (brew install shellcheck)" >&2; exit 1; }
+	shellcheck -x -S warning $(SHELL_SCRIPTS)
+	@for f in $(SHELL_SCRIPTS); do bash -n "$$f" || exit 1; done
+	@echo "lint ok"
+
+test:
+	@tests/run $(T)
+
+rust:
+	@command -v cargo >/dev/null || { echo "cargo is not installed (brew install rust)" >&2; exit 1; }
+	cd tools && cargo fmt --all -- --check
+	cd tools && cargo clippy --all-targets --locked -- -D warnings
+	cd tools && cargo test --locked
+
+fix:
+	cd tools && cargo fmt --all
+
+# The hooks live in .githooks (tracked) rather than .git/hooks (not tracked)
+hooks:
+	git config core.hooksPath .githooks
+	@echo "git hooks enabled: .githooks/pre-push runs make check before every push"

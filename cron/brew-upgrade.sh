@@ -1,7 +1,7 @@
 #!/bin/bash
 # cron: 0 2 * * *
 
-source $DOTFILES_ROOT/setup/functions.sh
+source "$DOTFILES_ROOT/setup/functions.sh"
 
 info "Homebrew Upgrade Started: $(date)"
 

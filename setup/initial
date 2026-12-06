@@ -1,34 +1,108 @@
 #!/usr/bin/env bash
+#
+# Sets up a machine from this repo.
+#
+#   bash setup/initial [--yes] [--dry-run]
+#
+#   --yes, -y      answer "yes" to every question; existing files that are in the way
+#                  of a link are moved to <name>.backup, never deleted
+#   --dry-run, -n  change nothing: list the steps and show what linking would do
+#   --help, -h     show this help
+#
+# A step that fails doesn't stop the others; they are all listed at the end and the
+# exit status is 1.
 
-cd "$(dirname "$0")/.."
-DOTFILES_ROOT=$(pwd -P)
-find $DOTFILES_ROOT/setup/ -type f -iname "*.sh" -exec chmod +x {} \;
-find $DOTFILES_ROOT/bin/ -type f -iname "*" -exec chmod +x {} \;
-source $DOTFILES_ROOT/setup/functions.sh
+ASSUME_YES=0
+DRY_RUN=0
+for arg in "$@"
+do
+	case "$arg" in
+		--yes|-y) ASSUME_YES=1 ;;
+		--dry-run|-n) DRY_RUN=1 ;;
+		--help|-h) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		*) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
+	esac
+done
+export ASSUME_YES DRY_RUN
+
+set -o pipefail
+
+DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+export DOTFILES_ROOT
+source "$DOTFILES_ROOT/setup/functions.sh"
+
+FAILED_STEPS=()
+
+# step "description" command...        runs the command, or only reports it with --dry-run
+# step_dry_run_ok "description" ...    same, but also runs with --dry-run (the command itself honors DRY_RUN)
+step () {
+	local description=$1
+	shift
+	if [ "$DRY_RUN" = "1" ]
+	then
+		info "would run: $description"
+		return 0
+	fi
+	step_dry_run_ok "$description" "$@"
+}
+
+step_dry_run_ok () {
+	local description=$1
+	shift
+	if ! "$@"
+	then
+		fail "$description failed"
+		FAILED_STEPS+=("$description")
+	fi
+}
 
 plus 'initial setup'
+[ "$DRY_RUN" = "1" ] && info 'dry run: nothing will be changed'
 
-if test "$(uname)" = "Darwin"; then
-	setup/installs/homebrew/install.sh
-	setup/installs/rust.sh
-	setup/installs/hammerspoon.sh
-	setup/installs/obsidian.sh
-	setup/installs/vscode/install.sh
-	setup/installs/macos/install.sh
-	setup/installs/cron.sh
+if [ "$DRY_RUN" != "1" ]
+then
+	find "$DOTFILES_ROOT/setup" -type f -iname "*.sh" -exec chmod +x {} \;
+	find "$DOTFILES_ROOT/bin" -type f -exec chmod +x {} \;
 fi
 
-setup/installs/dotfiles.sh
-
 if test "$(uname)" = "Darwin"; then
-	info 'launching Hammerspoon'
-	open -a Hammerspoon
-	info 'launching Raycast'
-	open -a Raycast
+	# Ask for the password once up front instead of in the middle of a step
+	if [ "$DRY_RUN" != "1" ] && ! start_sudo_keepalive; then
+		fail 'sudo is required for parts of this setup'
+	fi
+
+	step 'Homebrew' "$DOTFILES_ROOT/setup/installs/homebrew/install.sh"
+	step 'Rust tools' "$DOTFILES_ROOT/setup/installs/rust.sh"
+	step 'Hammerspoon' "$DOTFILES_ROOT/setup/installs/hammerspoon.sh"
+	step 'Obsidian' "$DOTFILES_ROOT/setup/installs/obsidian.sh"
+	step 'VS Code extensions' "$DOTFILES_ROOT/setup/installs/vscode/install.sh"
+	step 'macOS defaults' "$DOTFILES_ROOT/setup/installs/macos/install.sh"
+	step 'scheduled jobs' "$DOTFILES_ROOT/setup/installs/cron.sh"
 fi
 
-minus 'setup finished'
+step_dry_run_ok 'link dotfiles' "$DOTFILES_ROOT/setup/installs/dotfiles.sh"
+step 'git hooks' git -C "$DOTFILES_ROOT" config core.hooksPath .githooks
 
-. $HOME/.zshrc
+if test "$(uname)" = "Darwin"; then
+	step 'launch Hammerspoon' open -a Hammerspoon
+	step 'launch Raycast' open -a Raycast
+fi
 
-exit 0
+stop_sudo_keepalive
+
+if [ "${#FAILED_STEPS[@]}" -gt 0 ]
+then
+	fail "setup finished, but ${#FAILED_STEPS[@]} step(s) failed:"
+	for failed_step in "${FAILED_STEPS[@]}"
+	do
+		echo "  - $failed_step"
+	done
+	exit 1
+fi
+
+if [ "$DRY_RUN" = "1" ]
+then
+	minus 'dry run finished, nothing was changed'
+else
+	minus 'setup finished, open a new terminal (or run: exec zsh) to load the new config'
+fi

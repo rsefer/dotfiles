@@ -1,15 +1,27 @@
 #!/bin/sh
 #
-# kill processes using a specific port
+# kill processes listening on a specific port (default 3000)
+#
+# Asks nicely first (SIGTERM); only force-kills (SIGKILL) what is still running
+# after a second. Does nothing, and exits 0, when nothing is listening.
 
-set -e
+PORT="${1:-3000}"
 
-if [ ! -z "$1" ]; then
-  PORT="$1"
-else
-  PORT=3000
+PIDS=$(lsof -t -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null)
+
+if [ -z "$PIDS" ]; then
+  echo "Nothing is listening on port $PORT"
+  exit 0
 fi
 
-echo "Killing processes on port $PORT"
+echo "Stopping processes on port $PORT: $(echo $PIDS)"
+kill $PIDS 2>/dev/null
 
-kill -9 $(lsof -t -i:$PORT)
+sleep 1
+
+STILL_RUNNING=$(lsof -t -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null)
+
+if [ -n "$STILL_RUNNING" ]; then
+  echo "Still running, force killing: $(echo $STILL_RUNNING)"
+  kill -9 $STILL_RUNNING 2>/dev/null
+fi

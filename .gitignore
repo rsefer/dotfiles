@@ -1,14 +1,15 @@
 dots/.obsidian/workspace
 dots/.obsidian/workspace.json
+dots/.obsidian/plugins/*/*
+!dots/.obsidian/plugins/*/data.json
+dots/.obsidian/themes/
 dots/.config/raycast/*
 !dots/.config/raycast/ai
 dots/.config/zed/*
 !dots/.config/zed/keymap.json
 !dots/.config/zed/settings.json
-dots/.vim/bundle
 dots/.hammerspoon
 dots/.raycast
-dots/.DS_Store
 dots/.composer/*
 !dots/.composer/config.json
 !dots/.composer/composer.json
@@ -20,3 +21,6 @@ setup/installs/homebrew/Brewfile.lock.json
 
 # Rust build output (binaries are on PATH from here)
 tools/target
+
+# Finder litter, anywhere in the repo
+.DS_Store

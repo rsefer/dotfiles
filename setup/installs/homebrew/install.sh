@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-source $DOTFILES_ROOT/setup/functions.sh
+source "$DOTFILES_ROOT/setup/functions.sh"
 
 install_homebrew () {
-  if test ! $(which brew)
+  if ! command -v brew >/dev/null 2>&1
   then
     info 'installing Homebrew'
 		if test "$(uname)" = "Darwin"
 		then
 			/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-		elif test "$(expr substr $(uname -s) 1 5)" = "Linux"
+		elif test "$(uname -s)" = "Linux"
 		then
 			sh -c "$(curl -fsSL https://raw.githubusercontent.com/Linuxbrew/install/master/install.sh)"
 		fi
@@ -16,7 +16,7 @@ install_homebrew () {
 }
 
 install_brews () {
-  if test $(which brew)
+  if command -v brew >/dev/null 2>&1
   then
     info 'installing Homebrew brews Brewfile'
   	cd "$DOTFILES_ROOT/setup/installs/homebrew"
@@ -25,7 +25,7 @@ install_brews () {
 }
 
 install_casks () {
-  if test $(which brew)
+  if command -v brew >/dev/null 2>&1
   then
     info 'installing Homebrew casks from Caskfile'
   	cd "$DOTFILES_ROOT/setup/installs/homebrew"
@@ -41,7 +41,9 @@ else
   success 'skipped Homebrew install'
 fi
 
-if test $(which brew)
+status=0
+
+if command -v brew >/dev/null 2>&1
 then
 
 	readyn "install Homebrew brews (y/n)? "
@@ -52,6 +54,7 @@ then
 			success 'succesfully installed brews'
 		else
 			fail 'brew installation had errors'
+			status=1
 		fi
 	else
 		success 'skipped Homebrew brews install'
@@ -67,6 +70,7 @@ then
 				success 'succesfully installed casks and apps'
 			else
 				fail 'cask installation had errors'
+				status=1
 			fi
 			info 'launching 1Password'
 			open -a "1Password"
@@ -78,3 +82,5 @@ then
 	fi
 
 fi
+
+exit $status

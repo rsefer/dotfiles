@@ -47,3 +47,9 @@ if command -v pyenv >/dev/null 2>&1; then
 		pyenv "$@"
 	}
 fi
+
+# take DIR: make a directory (and parents) and cd into it. Must be a function, not a script in bin/,
+# because a script's cd only affects its own process.
+take() {
+	mkdir -p -- "$1" && cd -- "$1" || return
+}

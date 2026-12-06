@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #
 # browser-sync server
 
@@ -9,12 +9,11 @@ CURRENT_PWD=$PWD
 for arg in "$@"; do
 	if [[ $arg == *"--proxy"* ]]; then
 		URI=$(echo "$arg" | sed "s/--proxy=//g")
-		DOMAIN_WITH_TLD=$(basename $URI)
-		DOMAIN=$(echo "$DOMAIN_WITH_TLD" | sed "s/.local$//")
+		DOMAIN_WITH_TLD=$(basename "$URI")
 		if [ ! -f "$LOCALHOSTSSLDIR/domains/${DOMAIN_WITH_TLD}_cert.pem" ]; then
-			cd $LOCALHOSTSSLDIR/domains
-			mkcert -install -cert-file "${DOMAIN_WITH_TLD}_cert.pem" -key-file "${DOMAIN_WITH_TLD}_key.pem" $DOMAIN_WITH_TLD localhost 127.0.0.1
-			cd $CURRENT_PWD
+			cd "$LOCALHOSTSSLDIR/domains"
+			mkcert -install -cert-file "${DOMAIN_WITH_TLD}_cert.pem" -key-file "${DOMAIN_WITH_TLD}_key.pem" "$DOMAIN_WITH_TLD" localhost 127.0.0.1
+			cd "$CURRENT_PWD"
 		fi
 		break
 	fi
@@ -22,13 +21,13 @@ done
 
 DEFAULTARGS=()
 
-if [[ $@ != *"--proxy"* ]]; then
+if [[ "$*" != *"--proxy"* ]]; then
 	DEFAULTARGS+=("--server")
 fi
-if [[ $@ != *"--files"* ]]; then
+if [[ "$*" != *"--files"* ]]; then
 	DEFAULTARGS+=("--files=**/*")
 fi
 
 echo "Starting browser-sync session"
 
-browser-sync start --config $DOTFILES_ROOT/config/bserver.js $DEFAULTARGS $@
+browser-sync start --config "$DOTFILES_ROOT/config/bserver.js" "${DEFAULTARGS[@]}" "$@"

@@ -14,7 +14,10 @@ use std::process;
 use clap::Parser;
 
 #[derive(Parser)]
-#[command(name = "split-csv", about = "Split a CSV into files of N data rows, repeating the header in each")]
+#[command(
+    name = "split-csv",
+    about = "Split a CSV into files of N data rows, repeating the header in each"
+)]
 struct Cli {
     /// CSV file to split
     file: PathBuf,
@@ -69,7 +72,10 @@ fn settle(file: &mut File, mut offset: u64, len: u64) -> io::Result<u64> {
 fn plan(path: &Path, rows: u64) -> io::Result<Plan> {
     let file = File::open(path)?;
     let len = file.metadata()?.len();
-    let mut reader = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(file);
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .from_reader(file);
 
     let mut record = csv::ByteRecord::new();
     let mut header_end = None;
@@ -102,7 +108,11 @@ fn plan(path: &Path, rows: u64) -> io::Result<Plan> {
         *offset = settle(&mut probe, *offset, len)?;
     }
     boundaries.push(len);
-    Ok(Plan { header_end, boundaries, data_rows })
+    Ok(Plan {
+        header_end,
+        boundaries,
+        data_rows,
+    })
 }
 
 fn part_path(cli: &Cli, number: usize) -> PathBuf {
@@ -119,7 +129,10 @@ fn write_parts(cli: &Cli, plan: &Plan) -> io::Result<()> {
         let file = if cli.force {
             File::create(&path)?
         } else {
-            OpenOptions::new().write(true).create_new(true).open(&path)?
+            OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)?
         };
         let mut out = BufWriter::new(file);
         out.write_all(&header)?;
@@ -146,16 +159,27 @@ fn main() {
     if !cli.force
         && let Some(existing) = (1..=parts).map(|n| part_path(&cli, n)).find(|p| p.exists())
     {
-        die(&format!("{} already exists (use --force to overwrite)", existing.display()));
+        die(&format!(
+            "{} already exists (use --force to overwrite)",
+            existing.display()
+        ));
     }
 
     if let Err(e) = fs::create_dir_all(&cli.output_dir).and_then(|()| write_parts(&cli, &plan)) {
         die(&format!("cannot write output: {e}"));
     }
 
-    println!("Split {} data rows into {parts} file{}:", plan.data_rows, if parts == 1 { "" } else { "s" });
+    println!(
+        "Split {} data rows into {parts} file{}:",
+        plan.data_rows,
+        if parts == 1 { "" } else { "s" }
+    );
     for n in 1..=parts {
-        let rows = if n < parts { cli.rows } else { plan.data_rows - cli.rows * (parts as u64 - 1) };
+        let rows = if n < parts {
+            cli.rows
+        } else {
+            plan.data_rows - cli.rows * (parts as u64 - 1)
+        };
         println!("  {}  {rows} rows", part_path(&cli, n).display());
     }
 }
@@ -171,12 +195,20 @@ mod tests {
         let file = dir.join("in.csv");
         fs::write(&file, input).unwrap();
 
-        let cli = Cli { file, rows, output_dir: dir.join("out"), prefix: "Part".into(), force: false };
+        let cli = Cli {
+            file,
+            rows,
+            output_dir: dir.join("out"),
+            prefix: "Part".into(),
+            force: false,
+        };
         let plan = plan(&cli.file, rows).unwrap();
         fs::create_dir_all(&cli.output_dir).unwrap();
         write_parts(&cli, &plan).unwrap();
 
-        let parts = (1..plan.boundaries.len()).map(|n| fs::read(part_path(&cli, n)).unwrap()).collect();
+        let parts = (1..plan.boundaries.len())
+            .map(|n| fs::read(part_path(&cli, n)).unwrap())
+            .collect();
         fs::remove_dir_all(&dir).unwrap();
         parts
     }
@@ -184,13 +216,19 @@ mod tests {
     #[test]
     fn repeats_header_and_splits_evenly() {
         let parts = split("even", b"a,b\n1,x\n2,y\n3,z\n4,w\n", 2);
-        assert_eq!(parts, vec![b"a,b\n1,x\n2,y\n".to_vec(), b"a,b\n3,z\n4,w\n".to_vec()]);
+        assert_eq!(
+            parts,
+            vec![b"a,b\n1,x\n2,y\n".to_vec(), b"a,b\n3,z\n4,w\n".to_vec()]
+        );
     }
 
     #[test]
     fn keeps_remainder_and_missing_final_newline() {
         let parts = split("rem", b"a,b\n1,x\n2,y\n3,z", 2);
-        assert_eq!(parts, vec![b"a,b\n1,x\n2,y\n".to_vec(), b"a,b\n3,z".to_vec()]);
+        assert_eq!(
+            parts,
+            vec![b"a,b\n1,x\n2,y\n".to_vec(), b"a,b\n3,z".to_vec()]
+        );
     }
 
     #[test]
