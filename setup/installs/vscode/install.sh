@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 source $DOTFILES_ROOT/setup/functions.sh
 
-rm -r ~/Library/Application\ Support/Code/User
-ln -s $DOTFILES_ROOT/dots/.vscode/ ~/Library/Application\ Support/Code/User
+# Settings, keybindings and snippets are linked into VS Code's User folder by
+# setup/installs/dotfiles.sh (see FILE_LINKED_DIRS); only extensions are handled here.
 
 # list current extensions: code --list-extensions > extensions.txt
 

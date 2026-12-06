@@ -115,3 +115,41 @@ link_file () {
     success "linked $1 to $2"
   fi
 }
+
+# link_files_in SRC_DIR DST_DIR
+#
+# For when a folder must stay a real directory (it holds runtime state, or other
+# programs write next to the file you track) and only specific files inside it
+# should come from this repo. Links every file under SRC_DIR to the same relative
+# path under DST_DIR, creating the folders in between as real directories:
+#
+#   link_files_in "$DOTFILES_ROOT/dots/.colima" "$HOME/.colima"
+#     dots/.colima/default/colima.yaml  ->  ~/.colima/default/colima.yaml
+#
+# Put the file in the repo at the path it should have in DST_DIR, then call this.
+# Uses link_file, so existing files are prompted for, and re-running is safe.
+# Refuses if DST_DIR is itself a link, since linking "through" it would write into
+# (and, on overwrite, delete) the files in the repo.
+link_files_in () {
+  local src_dir=${1%/} dst_dir=${2%/}
+  local src dst files=()
+
+  if [ -L "$dst_dir" ]
+  then
+    fail "$dst_dir is a link; make it a real folder first, then re-run"
+    return 1
+  fi
+
+  # Collect first: link_file may prompt, and must read the terminal, not the find
+  while IFS= read -r -d '' src
+  do
+    files+=("$src")
+  done < <(find "$src_dir" -type f ! -name '.DS_Store' -print0)
+
+  for src in "${files[@]}"
+  do
+    dst="$dst_dir/${src#"$src_dir"/}"
+    mkdir -p "$(dirname "$dst")"
+    link_file "$src" "$dst"
+  done
+}
