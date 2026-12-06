@@ -12,7 +12,6 @@ tools/
 
 | Tool | What it does |
 | --- | --- |
-| `lt` | Log time spent on client projects |
 | `split-csv` | Split a CSV into files of N rows, repeating the header in each |
 | `keyboard-brightness` | Raise, lower or set the keyboard backlight (wraps `mac-brightnessctl`) |
 
