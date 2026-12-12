@@ -99,6 +99,16 @@
 			"sizes": { "deskAlt": "full", "desk": "full", "laptopWithSide": "full", "laptop": "full" }
 		},
 		{
+			"apps": ["com.seferdesign.pm"],
+			"screens": {
+				"deskAlt": "$secondaryMonitorAlt",
+				"desk": "$primaryMonitorName",
+				"laptopWithSide": "$primaryMonitorName",
+				"laptop": "$primaryMonitorName"
+			},
+			"sizes": { "deskAlt": "halves.top", "desk": "full", "laptopWithSide": "full", "laptop": "full" }
+		},
+		{
 			"apps": ["Mail", "Spark", "Spark Desktop", "Mimestream"],
 			"screens": {
 				"deskAlt": "$primaryMonitorName",

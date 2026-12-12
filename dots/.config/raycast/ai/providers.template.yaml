@@ -21,6 +21,12 @@ providers:
     # Specify at least one api key if authentication is required.
     # Optional if authentication is not required or is provided elsewhere.
     # If individual models require separate api keys, then specify a separate `key` for each model's `provider`
+    #
+    # To keep a key out of this file, leave its value empty (`openrouter:`) and
+    # enter the key in Settings > AI > Custom Providers instead. Raycast stores it
+    # encrypted on this device and never syncs it. Until you do, requests go out
+    # without a key, and if the provider rejects them Raycast asks you to add it.
+    # A key written here always takes precedence.
     api_keys:
       openrouter: OPENROUTER_KEY
     # Optional additional parameters sent to the `/chat/completions` endpoint
@@ -68,8 +74,9 @@ providers:
   - id: vercel_ai_gateway
     name: Vercel AI Gateway
     base_url: https://ai-gateway.vercel.sh/v1
+    # Key slot without a value: enter the key in Settings > AI > Custom Providers.
     api_keys:
-      vercel: VERCEL_AI_GATEWAY_KEY
+      vercel:
     models:
       - id: anthropic/claude-sonnet-5
         name: "Claude Sonnet 5"
@@ -105,7 +112,8 @@ providers:
     # header with every request, e.g. for per-user attribution or quotas on a
     # shared gateway. Off unless explicitly set to true.
     # include_user_email: true
-    # No `api_keys` - authentication is provided by the LiteLLM config
+    # No `api_keys` - authentication is provided by the LiteLLM config.
+    # Requests go out without a key unless you add one in Settings > AI > Custom Providers.
     models:
       - id: anthropic/claude-sonnet-4-5-20250929
         name: "Claude Sonnet 4.5"

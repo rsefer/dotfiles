@@ -7,14 +7,16 @@
 // custom settings, run the `open default settings` command
 // from the command palette or from `Zed` application menu.
 {
+  "proxy": "",
+  "cli_default_open_behavior": "existing_window",
   "agent_servers": {
-    "github-copilot-cli": {
+    "claude-acp": {
       "type": "registry"
     }
   },
   "disable_ai": false,
   "edit_predictions": {
-    "provider": "copilot"
+    "provider": "zed"
   },
   "icon_theme": {
     "mode": "system",
@@ -29,16 +31,16 @@
     "trust_all_worktrees": true,
   },
   "project_panel": {
-    "dock": "left",
+    "dock": "right",
   },
   "outline_panel": {
-    "dock": "left",
+    "dock": "right",
   },
   "collaboration_panel": {
-    "dock": "left",
+    "dock": "right",
   },
   "git_panel": {
-    "dock": "left",
+    "dock": "right",
   },
   "language_models": {
     "ollama": {},
@@ -66,9 +68,7 @@
         }
       }
     },
-    "sidebar_side": "right",
-    "provider": null,
-    "dock": "right",
+    "dock": "left",
     "favorite_models": [],
     "model_parameters": [],
   },

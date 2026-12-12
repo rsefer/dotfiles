@@ -458,5 +458,6 @@
 	"kilo-code.new.showShortcutHints": false,
 	"kilo-code.new.showTaskTimeline": false,
 	"kilo-code.new.showTokenThroughput": false,
-	"kilo-code.new.agentWorkStyle": "unset"
+	"kilo-code.new.agentWorkStyle": "unset",
+	"chat.disableAIFeatures": true
 }
