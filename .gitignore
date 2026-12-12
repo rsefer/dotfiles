@@ -24,3 +24,9 @@ tools/target
 
 # Finder litter, anywhere in the repo
 .DS_Store
+
+# agent skills: managed by other tools / local-only
+dots/.agents/skills/synced
+dots/.agents/skills/.trash
+dots/.agents/skills/save-to-spotify
+dots/.agents/skills/.DS_Store
