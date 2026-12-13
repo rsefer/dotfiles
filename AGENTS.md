@@ -41,7 +41,7 @@ make fix            # cargo fmt
 - Indent with tabs (`dots/.editorconfig`); YAML uses two spaces. LF line endings, final newline.
 - Bash for anything with arrays, `[[ ]]` or `$RANDOM`, so use `#!/usr/bin/env bash`, not `#!/bin/sh`. Quote variables. Source helpers as `source "$DOTFILES_ROOT/setup/functions.sh"`.
 - `~/.zshrc.local` (not tracked) is for machine-specific shell config, such as lines an installer appends to `.zshrc`. Don't put those in `dots/.zshrc`; hardcoded `/Users/<name>` paths don't belong in tracked files.
-- Commit messages are short imperative sentences with no prefix (see `git log`). The branch is `master`. A pre-commit hook runs the checks that apply to the staged files; don't bypass it with `--no-verify` unless asked. There is no CI: the hook and `make check` are the only gate.
+- Commit messages are short imperative sentences with no prefix (see `git log`). The branch is `main`. A pre-commit hook runs the checks that apply to the staged files; don't bypass it with `--no-verify` unless asked. There is no CI: the hook and `make check` are the only gate.
 
 ## Things that look odd but are intended
 
