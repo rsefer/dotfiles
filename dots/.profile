@@ -21,20 +21,25 @@ else
 fi
 export SHELL_NAME
 
-# Build against Homebrew's curl when it's installed (Apple Silicon: /opt/homebrew, Intel: /usr/local)
+# Homebrew (Apple Silicon: /opt/homebrew, Intel: /usr/local): sets HOMEBREW_PREFIX, PATH, MANPATH and INFOPATH
 for _brew_prefix in /opt/homebrew /usr/local; do
-	if [ -d "$_brew_prefix/opt/curl" ]; then
-		export LDFLAGS="-L$_brew_prefix/opt/curl/lib"
-		export CPPFLAGS="-I$_brew_prefix/opt/curl/include"
-		export PKG_CONFIG_PATH="$_brew_prefix/opt/curl/lib/pkgconfig"
+	if [ -x "$_brew_prefix/bin/brew" ]; then
+		eval "$("$_brew_prefix/bin/brew" shellenv)"
 		break
 	fi
 done
 unset _brew_prefix
 
+# Build against Homebrew's curl when it's installed
+if [ -n "${HOMEBREW_PREFIX:-}" ] && [ -d "$HOMEBREW_PREFIX/opt/curl" ]; then
+	export LDFLAGS="-L$HOMEBREW_PREFIX/opt/curl/lib"
+	export CPPFLAGS="-I$HOMEBREW_PREFIX/opt/curl/include"
+	export PKG_CONFIG_PATH="$HOMEBREW_PREFIX/opt/curl/lib/pkgconfig"
+fi
+
 export GOPATH="${GOPATH:-$HOME/go}"
 
-export PATH="${PYENV_ROOT:-$HOME/.pyenv}/shims:$HOME/Library/Application Support/Local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/curl/bin:$GOPATH/bin:$HOME/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:$DOTFILES_ROOT/bin:$DOTFILES_ROOT/tools/target/release:$HOME/.cargo/bin:$PATH:$HOME/.openclaw/bin"
+export PATH="${PYENV_ROOT:-$HOME/.pyenv}/shims:$HOME/Library/Application Support/Local/bin:${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$HOMEBREW_PREFIX/opt/curl/bin:}$GOPATH/bin:$HOME/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:$DOTFILES_ROOT/bin:$DOTFILES_ROOT/tools/target/release:$HOME/.cargo/bin:$PATH:$HOME/.openclaw/bin"
 
 source $HOME/.aliases
 if [ -f "$HOME/.config/op/plugins.sh" ]; then

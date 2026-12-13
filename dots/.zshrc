@@ -9,10 +9,11 @@ HISTSIZE=50000
 SAVEHIST=50000
 setopt EXTENDED_HISTORY       # record when each command ran and how long it took
 setopt SHARE_HISTORY          # share history between open terminals (implies INC_APPEND_HISTORY)
-setopt HIST_IGNORE_DUPS       # skip a command identical to the previous one
 setopt HIST_IGNORE_ALL_DUPS   # drop older copies of a command that was run again
 setopt HIST_IGNORE_SPACE      # leave out commands that start with a space
 setopt HIST_REDUCE_BLANKS     # trim extra whitespace
+setopt HIST_FIND_NO_DUPS      # searching history (ctrl-r, up) skips repeats
+setopt HIST_VERIFY            # show a command recalled with !! or !$ before running it
 setopt AUTO_CD                # type a directory's name to cd into it
 
 if [[ -z "$HOMEBREW_PREFIX" ]]; then
@@ -58,7 +59,7 @@ if [[ -n "$HOMEBREW_PREFIX" ]]; then
 fi
 
 # case insensitive path-completion
-zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*'
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*'
 
 zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
 zstyle ':completion:*:messages' format ' %F{purple} -- %d --%f'
@@ -71,11 +72,3 @@ fi
 
 # Machine-specific settings (not tracked): PATH additions, tool installers' injected lines, etc.
 [[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
-
-
-# Herd injected PHP 8.5 configuration.
-export HERD_PHP_85_INI_SCAN_DIR="/Users/rsefer/Library/Application Support/Herd/config/php/85"
-
-
-# Herd injected PHP 8.3 configuration.
-export HERD_PHP_83_INI_SCAN_DIR="/Users/rsefer/Library/Application Support/Herd/config/php/83"

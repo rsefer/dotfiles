@@ -3,9 +3,14 @@ alias reload!="reload"
 
 alias nvm="echo 'Use fnm instead of nvm. See: https://github.com/Schniz/fnm/blob/master/docs/configuration.md'"
 
-alias mv="mv -iv"
-alias mkdir="mkdir -vp"
-alias cp="cp -riv"
+# Prompt-before-overwrite is for interactive use only; scripts and non-interactive shells get the plain commands
+case $- in
+	*i*)
+		alias mv="mv -iv"
+		alias mkdir="mkdir -vp"
+		alias cp="cp -riv"
+		;;
+esac
 
 alias npms="npm start"
 
@@ -20,7 +25,6 @@ alias gc="git checkout"
 alias gcn="git checkout -b"
 alias gcm='git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed '\''s@^refs/remotes/origin/@@'\'')'
 alias gp="git pull"
-alias gpu="git pull"
 alias gl="git log --all --decorate --graph --pretty=format:'%C(yellow)%h%C(reset) %C(auto)%d%C(reset) %C(green)(%ad)%C(reset) %C(auto)%d%C(reset) %C(white)%s%C(reset)' --date=short"
 
 alias hosts="sudo vim /etc/hosts"
