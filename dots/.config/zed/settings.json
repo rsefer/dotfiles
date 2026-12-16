@@ -54,6 +54,9 @@
   "buffer_font_size": 16,
   "base_keymap": "VSCode",
   "agent": {
+    "expand_terminal_card": false,
+    "expand_edit_card": false,
+    "notify_when_agent_waiting": "never",
     "tool_permissions": {
       "default": "allow",
       "tools": {

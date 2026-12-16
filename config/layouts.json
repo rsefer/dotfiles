@@ -59,7 +59,7 @@
 			}
 		},
 		{
-			"apps": ["com.t3tools.t3code", "Code", "1Password"],
+			"apps": ["com.t3tools.t3code", "Code", "Zed", "1Password"],
 			"screens": {
 				"deskAlt": "$primaryMonitorName",
 				"desk": null,
