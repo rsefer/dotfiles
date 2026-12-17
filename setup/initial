@@ -81,6 +81,8 @@ if test "$(uname)" = "Darwin"; then
 fi
 
 step_dry_run_ok 'link dotfiles' "$DOTFILES_ROOT/setup/installs/dotfiles.sh"
+# after linking: it writes into ~/.config/zed, which must be the link by then
+step_dry_run_ok 'Zed snippets' "$DOTFILES_ROOT/setup/installs/zed/install.sh"
 step 'git hooks and filters' "$DOTFILES_ROOT/setup/installs/git.sh"
 
 if test "$(uname)" = "Darwin"; then

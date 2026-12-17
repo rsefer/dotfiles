@@ -6,12 +6,13 @@
 #   make test     the shell tests in tests/ (make test T=kill runs only files matching "kill")
 #   make rust     fmt check, clippy and tests for the Rust tools
 #   make fix      auto-format the Rust tools
+#   make snippets regenerate Zed's snippets from the VS Code ones (dots/.vscode/snippets)
 #   make hooks    per-clone git setup: pre-commit checks, and keep Obsidian theme flips out of git
 
 SHELL_SCRIPTS := setup/initial setup/functions.sh \
 	$(wildcard setup/installs/*.sh setup/installs/*/install.sh setup/git-filters/* cron/*.sh bin/* tests/run tests/*.sh)
 
-.PHONY: check lint test rust fix hooks
+.PHONY: check lint test rust fix snippets hooks
 
 check: lint test rust
 
@@ -35,6 +36,9 @@ rust:
 
 fix:
 	cd tools && cargo fmt --all
+
+snippets:
+	DOTFILES_ROOT="$(CURDIR)" setup/installs/zed/install.sh
 
 # Hooks live in .githooks (tracked) rather than .git/hooks (not tracked); see setup/installs/git.sh
 hooks:
