@@ -18,11 +18,17 @@
 		{ "name": "Arc", "bundleID": "company.thebrowser.Browser" }
 	],
 	"terminals": [
-		{ "name": "Terminal", "bundleID": "com.apple.Terminal" },
+		{ "name": "Terminal", "bundleID": "com.apple.Terminal", "fontSize": { "default": 14, "tertiary": 20 } },
 		{ "name": "Ghostty", "bundleID": "com.mitchellh.ghostty" },
 		{ "name": "Rex", "bundleID": "com.superlogical.rex" }
 	],
 	"ignoreTitles": ["MenuBarCover"],
+	"windowRules": [
+		{ "apps": ["$browsers"] },
+		{ "apps": ["Messages", "com.apple.MobileSMS"] },
+		{ "apps": ["TextEdit", "Obsidian"], "firstWindowOnly": true, "ignoreTitles": ["Open"] },
+		{ "apps": ["$terminals"], "titleContains": "⌥⌘1", "snapToPreset": true }
+	],
 	"appGroups": [
 		{
 			"apps": [
