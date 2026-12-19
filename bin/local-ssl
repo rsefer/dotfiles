@@ -9,7 +9,12 @@ DEFAULT_DOMAINS=(
 	"127.0.0.1"
 	"::1"
 )
-LOCAL_SITE_DOMAINS=$(cat /Users/"$USER"/Library/Application\ Support/Local/sites.json | jq -r ".[].domain")
+SITES_JSON="$HOME/Library/Application Support/Local/sites.json"
+if [ ! -f "$SITES_JSON" ]; then
+	echo "local-ssl: $SITES_JSON not found. Install Local and open it once, then run this again." >&2
+	exit 1
+fi
+LOCAL_SITE_DOMAINS=$(jq -r ".[].domain" "$SITES_JSON")
 LOCAL_SITE_DOMAINS_STRING=$(IFS=" "; echo "${LOCAL_SITE_DOMAINS[*]}")
 # DOMAINS=("${DEFAULT_DOMAINS[@]}" "${LOCAL_SITE_DOMAINS[@]}")
 DOMAINS=$(echo "${DEFAULT_DOMAINS[@]}" $LOCAL_SITE_DOMAINS_STRING)

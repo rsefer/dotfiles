@@ -11,10 +11,17 @@ export PATH="$PATH:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin"
 
 source "$DOTFILES_ROOT/setup/functions.sh"
 
+# launchd runs this unattended, so a failure would otherwise only reach the log file
+notify_failure () {
+	command -v osascript >/dev/null 2>&1 || return 0
+	osascript -e 'display notification "Homebrew upgrade failed. See ~/Library/Logs/dotfiles-cron." with title "dotfiles cron"' >/dev/null 2>&1 || true
+}
+
 info "Homebrew Upgrade Started: $(date)"
 
 if ! command -v brew >/dev/null 2>&1; then
 	fail "brew not found, nothing to upgrade"
+	notify_failure
 	exit 1
 fi
 
@@ -41,5 +48,6 @@ if [ "$status" -eq 0 ]; then
 	success "Upgrade Completed: $(date)"
 else
 	fail "Upgrade finished with errors: $(date)"
+	notify_failure
 fi
 exit "$status"

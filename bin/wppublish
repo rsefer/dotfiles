@@ -11,8 +11,19 @@
 #   composerInstall   true to run `composer install` remotely
 #   acfJsonSync       false to skip `wp acf json sync` (default true)
 #   url               opened in the browser when finished
+#
+# --dry-run, -n: show what would be uploaded or removed (rsync and git-ftp), change nothing
 
 source "$DOTFILES_ROOT/setup/functions.sh"
+
+DRYRUN=false
+for arg in "$@"
+do
+	case "$arg" in
+		--dry-run|-n) DRYRUN=true ;;
+		*) fail "unknown option: $arg (usage: wppublish [--dry-run])"; exit 2 ;;
+	esac
+done
 
 set -e
 set -o pipefail
@@ -142,6 +153,10 @@ loadConfig () {
 
 plus "STARTING wppublish"
 
+if [ "$DRYRUN" = true ]; then
+	info "Dry run: nothing will be uploaded, flushed or opened"
+fi
+
 FOLDERNAME=$(basename "$PWD")
 WPPUBLISHFILE=$PWD/.wppublish.json
 if ! test -f "$WPPUBLISHFILE"; then
@@ -190,9 +205,9 @@ if [ "$PUBLISHMETHOD" = "rsync" ]; then
 		exit 1
 	fi
 
-	readyn "What would you like continue? [y]es or [n]o"
+	if [ "$DRYRUN" = true ]; then REPLY=y; else readyn "What would you like to continue? [y]es or [n]o"; fi
 	if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-		minus "ABORTING"
+		minus "ABORTING: nothing was published"
 		promptFlushCache "$PUBLISHMETHOD"
 		exit 1
 	fi
@@ -213,8 +228,15 @@ if [ "$PUBLISHMETHOD" = "rsync" ]; then
 	if [[ -n "$USERNAME" && $USERNAME != 'null' ]]; then
 		USERNAMEHOSTSTRING="$USERNAME@$USERNAMEHOSTSTRING"
 	fi
-	rsync --verbose --archive --compress --delete --partial --progress \
+	RSYNCDRY=()
+	if [ "$DRYRUN" = true ]; then RSYNCDRY=(--dry-run); fi
+	rsync --verbose --archive --compress --delete --partial --progress "${RSYNCDRY[@]}" \
 		"$STAGE_DIR/$FOLDERNAME" "$USERNAMEHOSTSTRING:$REMOTETHEMESPATH"
+
+	if [ "$DRYRUN" = true ]; then
+		success "Dry run finished, nothing was changed"
+		exit 0
+	fi
 
 	runAcfJsonSync
 	if isTrue "$COMPOSERINSTALL"; then
@@ -224,8 +246,12 @@ if [ "$PUBLISHMETHOD" = "rsync" ]; then
 else
 
 	GITFTPACTION=push
+	if [ "$DRYRUN" = true ] && ! git rev-parse --git-dir > /dev/null 2>&1; then
+		fail "ABORTING: a dry run needs a git repository"
+		exit 1
+	fi
 
-	readyn "What would you like to do? [p]ush and flush cache, [o]nly push, no flush, [i]nit, [f]lush cache, or [e]xit?"
+	if [ "$DRYRUN" = true ]; then REPLY=p; else readyn "What would you like to do? [p]ush and flush cache, [o]nly push, no flush, [i]nit, [f]lush cache, or [e]xit?"; fi
 	if [[ ! $REPLY =~ ^[PpOoIiFf]$ ]]; then
 		minus "ABORTING"
 		exit 1
@@ -254,7 +280,13 @@ else
 		fi
 
 		info "Connecting as $USERNAME to sftp://$HOST:${PORT:-22}$REMOTETHEMESPATH/$FOLDERNAME ..."
-		git ftp "$GITFTPACTION" "${GITFTPARGS[@]}" "sftp://$HOST:${PORT:-22}$REMOTETHEMESPATH/$FOLDERNAME"
+		GITFTPDRY=()
+		if [ "$DRYRUN" = true ]; then GITFTPDRY=(--dry-run); fi
+		git ftp "$GITFTPACTION" "${GITFTPARGS[@]}" "${GITFTPDRY[@]}" "sftp://$HOST:${PORT:-22}$REMOTETHEMESPATH/$FOLDERNAME"
+		if [ "$DRYRUN" = true ]; then
+			success "Dry run finished, nothing was changed"
+			exit 0
+		fi
 		runAcfJsonSync
 	fi
 
