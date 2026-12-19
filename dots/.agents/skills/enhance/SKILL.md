@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Do a comprehensive review of this project and look for ways to make it better. This is a read-only review: report findings, do not change code. Ask which ones to implement afterwards.
 
+This covers features and code in one pass. To go deeper on one side, use `enhance-features` (what to build) or `enhance-code` (structure, tests, performance, cost).
+
 Read the repo's README and AGENTS.md/CLAUDE.md first, so suggestions fit what the project is for and how it is run.
 
 ## Questions to answer
