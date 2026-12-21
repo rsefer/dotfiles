@@ -33,7 +33,7 @@
 		{
 			"apps": [
 				"$browsers",
-				"SDC RSS",
+				"com.seferdesign.rssreader",
 				"com.apple.Music",
 				"Photos",
 				"App Store",
