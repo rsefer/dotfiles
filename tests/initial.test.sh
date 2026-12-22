@@ -27,6 +27,7 @@ assert_contains "links .zshrc" "$OUT" "dots/.zshrc to $FAKE_HOME/.zshrc"
 # Regression: an old find filter (-not -path '*.git*') silently skipped these two
 assert_contains "links .gitconfig" "$OUT" "dots/.gitconfig to $FAKE_HOME/.gitconfig"
 assert_contains "links .gitignore_global" "$OUT" "dots/.gitignore_global to $FAKE_HOME/.gitignore_global"
+assert_contains "links sweep's config into a real ~/.sweep" "$OUT" "dots/.sweep/config to $FAKE_HOME/.sweep/config"
 assert_contains "links config folders" "$OUT" "$FAKE_HOME/.config/"
 assert_not_contains "never links .DS_Store" "$OUT" ".DS_Store"
 assert_not_contains "never links .git" "$OUT" "dots/.git to"

@@ -1,0 +1,3 @@
+# Where projects live. Replaces the defaults (~/Sites, ~/Developer, ~/Projects, ~/Code, ~/src).
+root ~/sites
+root ~/local

@@ -85,6 +85,9 @@ schedule_xml() {
 		return 0
 	fi
 
+	# The values are unquoted lists and a wildcard is a bare "*": without this, the shell would replace it
+	# with the names of the files in the current folder.
+	set -f
 	local minute hour day month weekday
 	printf '\t<key>StartCalendarInterval</key>\n\t<array>\n'
 	for minute in $minutes; do
@@ -105,6 +108,7 @@ schedule_xml() {
 		done
 	done
 	printf '\t</array>\n'
+	set +f
 }
 
 # plist_body <label> <script path> <cron expression>

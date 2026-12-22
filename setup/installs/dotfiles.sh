@@ -4,7 +4,7 @@ source "$DOTFILES_ROOT/setup/functions.sh"
 info 'installing dotfiles'
 
 # Folders that hold runtime state (Colima keeps its VM disks and databases in ~/.colima,
-# VS Code its workspace data in its User folder) must be real directories, never links
+# VS Code its workspace data in its User folder, sweep its settings next to anything it writes later) must be real directories, never links
 # into this repo: deleting or moving the repo would take the data with it. For these,
 # only the files tracked under dots/<name> are linked (see link_files_in in
 # setup/functions.sh), not the folder itself.
@@ -13,6 +13,7 @@ info 'installing dotfiles'
 # "<name under dots/>|<destination under ~>" when the destination differs.
 FILE_LINKED_DIRS=(
 	".colima"
+	".sweep"
 	".vscode|Library/Application Support/Code/User"
 )
 

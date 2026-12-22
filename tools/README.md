@@ -14,6 +14,7 @@ tools/
 | --- | --- |
 | `split-csv` | Split a CSV into files of N rows, repeating the header in each |
 | `keyboard-brightness` | Raise, lower or set the keyboard backlight (wraps `mac-brightnessctl`) |
+| `sweep` | Free disk space: stale `node_modules`/`target`/`vendor`, Xcode DerivedData, package caches, Docker cache, finished agent worktrees. `sweep scan` looks, `sweep clean` removes. Run weekly by `cron/sweep.sh`, including finished worktrees. Settings in `~/.sweep/config` (see the top of `crates/sweep/src/config.rs`) |
 
 ## Working on a tool
 
