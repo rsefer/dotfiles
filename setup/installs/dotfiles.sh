@@ -61,6 +61,20 @@ do
 	link_file "$src" "$HOME/.config/$(basename "$src")" || status=1
 done
 
+# One set of global instructions for AI coding agents, linked to where each tool looks
+# for it. Their folders hold runtime state, so only this one file is linked into them.
+AGENT_INSTRUCTIONS=(
+	".claude/CLAUDE.md"
+	".codex/AGENTS.md"
+	".gemini/GEMINI.md"
+	".config/opencode/AGENTS.md"
+)
+
+for dst in "${AGENT_INSTRUCTIONS[@]}"; do
+	[ "${DRY_RUN:-0}" = "1" ] || mkdir -p "$(dirname "$HOME/$dst")"
+	link_file "$DOTFILES_ROOT/dots/.agents/AGENTS.md" "$HOME/$dst" || status=1
+done
+
 # Vim plugins are downloaded state, not config: they live in a real ~/.vim, not in this repo
 info 'installing Vim plugins'
 if [ "${DRY_RUN:-0}" = "1" ]

@@ -42,4 +42,27 @@ OUT=$(HOME="$FAKE_HOME" ASSUME_YES=1 DRY_RUN=1 "$REPO_ROOT/setup/installs/dotfil
 assert_contains "dry run says it would back the file up" "$OUT" "would back up existing $FAKE_HOME/.hushlogin"
 assert_eq "dry run leaves the file as it was" "my own" "$(cat "$FAKE_HOME/.hushlogin")"
 
+echo
+echo "dotfiles.sh agent instructions"
+
+# A real run into its own fake home. vim is stubbed and Vundle pre-made, so nothing is downloaded.
+AGENT_HOME="$TMP/agent-home"
+mkdir -p "$AGENT_HOME/.vim/bundle/Vundle.vim" "$AGENT_HOME/.claude" "$TMP/stubs"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/stubs/vim"
+chmod +x "$TMP/stubs/vim"
+echo "my own" > "$AGENT_HOME/.claude/CLAUDE.md"
+
+link_agents () {
+	HOME="$AGENT_HOME" PATH="$TMP/stubs:$PATH" ASSUME_YES=1 "$REPO_ROOT/setup/installs/dotfiles.sh" </dev/null >/dev/null 2>&1
+}
+
+assert_true "dotfiles.sh succeeds" link_agents
+for dst in .claude/CLAUDE.md .codex/AGENTS.md .gemini/GEMINI.md .config/opencode/AGENTS.md
+do
+	assert_link "links $dst" "$AGENT_HOME/$dst" "$REPO_ROOT/dots/.agents/AGENTS.md"
+done
+assert_eq "backs up an existing CLAUDE.md" "my own" "$(cat "$AGENT_HOME/.claude/CLAUDE.md.backup")"
+assert_true "is safe to run twice" link_agents
+assert_false "a second run backs up nothing more" test -e "$AGENT_HOME/.codex/AGENTS.md.backup"
+
 finish
