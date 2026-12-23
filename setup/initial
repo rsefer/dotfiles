@@ -77,6 +77,7 @@ if test "$(uname)" = "Darwin"; then
 	step 'Obsidian' "$DOTFILES_ROOT/setup/installs/obsidian.sh"
 	step 'VS Code extensions' "$DOTFILES_ROOT/setup/installs/vscode/install.sh"
 	step 'macOS defaults' "$DOTFILES_ROOT/setup/installs/macos/install.sh"
+	step 'power settings' "$DOTFILES_ROOT/setup/installs/power.sh"
 	step 'scheduled jobs' "$DOTFILES_ROOT/setup/installs/cron.sh"
 fi
 
