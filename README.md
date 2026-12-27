@@ -23,6 +23,16 @@ A failing step doesn't stop the others. They're listed at the end and the exit s
 
 Only each plugin's settings (`data.json`) are tracked, not the third-party plugin or theme code. On a new machine, install the plugins listed in `dots/.obsidian/community-plugins.json` and the Minimal theme from within Obsidian; the tracked settings are picked up automatically.
 
+### Lid closed on power
+
+On a laptop, setup offers a root launchd job (`setup/launchd/awake-on-power.sh`) that disables sleep while on power, so it stays reachable with the lid closed. Unplugging restores sleep within about 20 seconds. While plugged in, Sleep in the Apple menu does nothing. Rerun `setup/installs/power.sh` after changing the script. To remove it:
+
+```sh
+sudo launchctl bootout system /Library/LaunchDaemons/com.local.awake-on-power.plist
+sudo rm /Library/LaunchDaemons/com.local.awake-on-power.plist /usr/local/libexec/awake-on-power.sh
+sudo pmset -a disablesleep 0
+```
+
 ### Machine-specific shell config
 
 Put anything that only applies to one machine (installer-injected `PATH` lines, work-only settings) in `~/.zshrc.local`. It isn't tracked, and `dots/.zshrc` sources it if it exists.
