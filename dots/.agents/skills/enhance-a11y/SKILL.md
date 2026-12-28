@@ -25,7 +25,7 @@ Review this project's interface for accessibility barriers. Follow `../enhance/p
 - Fix the shared component or token rather than each instance.
 - Separate what the code shows for certain (missing `alt`, a `div` with a click handler, a contrast ratio you can compute) from what needs a screen reader or a browser to confirm. Mark the latter as unverified.
 - Weight by how many users and tasks are blocked: something that makes a main flow impossible outranks a cosmetic miss.
-- Stay on accessibility. Other polish (consistency, states, flow) belongs to `enhance-ux`.
+- Stay on accessibility. Visual consistency belongs to `enhance-design`; other polish (states, flow) to `enhance-ux`.
 
 ## Tags
 

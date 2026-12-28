@@ -23,7 +23,7 @@ Review this website project for search visibility. Follow `../enhance/protocol.m
 - If a Lighthouse run or the live site is available, measure; otherwise say the Core Web Vitals finding is inferred from code.
 - On WordPress, find out what an SEO plugin (Yoast, Rank Math, SEOPress) or the theme already outputs before recommending something it handles; fix configuration before writing custom code.
 - Do not recommend keyword stuffing, doorway pages, or other tactics that trade long-term trust for short-term gain.
-- Stay on search. General accessibility and design belong to `enhance-ux`; general performance work belongs to `enhance-code`.
+- Stay on search. General accessibility belongs to `enhance-a11y`, design to `enhance-design`; general performance work belongs to `enhance-code`.
 
 ## Tags
 

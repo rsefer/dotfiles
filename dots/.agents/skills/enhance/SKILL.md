@@ -1,6 +1,6 @@
 ---
 name: enhance
-description: Comprehensive review of a project for ways to make it better, by running every default enhance lens in one pass and merging the results into one ranked list. Lenses cover features, code, bugs, testing, simplicity, platform, security, UX, ops, and docs; accessibility and SEO are available but only run when asked. Say "quick" for a fast, cheap pass of the top few findings. Use when the user asks "how can we improve this", for an enhancement review, a roadmap of improvements, or a codebase-wide "what should we do next" pass. To go deep on one lens, invoke it directly.
+description: Comprehensive review of a project for ways to make it better, by running every default enhance lens in one pass and merging the results into one ranked list. Lenses cover features, code, bugs, testing, simplicity, platform, security, UX, design, ops, and docs; accessibility and SEO are available but only run when asked. Say "quick" for a fast, cheap pass of the top few findings. Use when the user asks "how can we improve this", for an enhancement review, a roadmap of improvements, or a codebase-wide "what should we do next" pass. To go deep on one lens, invoke it directly.
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,7 @@ Do the project profile from `protocol.md` before anything else, once, for the wh
 
 ## Lenses
 
-Each lens is its own skill with its own questions and tags. To run one, read that skill's `SKILL.md` and work through its **Questions to answer** and **Principles**. Ignore its Output section; the merged output below replaces it.
+Each lens is its own skill with its own questions and tags. To run one, read that skill's `SKILL.md` and work through its **Questions to answer** and **Principles**. Ignore its Output section; the merged output below replaces it, except that Design's **Decisions for you** questions are kept, after the tiers.
 
 | Lens | Skill file | Default | Covers |
 | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ Each lens is its own skill with its own questions and tags. To run one, read tha
 | Platform | `../enhance-platform/SKILL.md` | yes | Native browser and OS APIs in place of custom or framework code, and unused platform features |
 | Security | `../enhance-security/SKILL.md` | yes | Secrets, injection, access, supply chain, exposure |
 | UX | `../enhance-ux/SKILL.md` | yes | Responsive behavior, consistency, states, flows, perceived speed |
+| Design | `../enhance-design/SKILL.md` | yes | Visual consistency (spacing, borders, components), the design system, self-evident screens; consults on type and icons |
 | Ops | `../enhance-ops/SKILL.md` | yes | CI, deploy, observability, jobs, backups, maintenance, setup |
 | Docs | `../enhance-docs/SKILL.md` | yes | Accurate, concise, general docs; cuts as much as it adds |
 | Accessibility | `../enhance-a11y/SKILL.md` | **no** | WCAG 2.2 AA barriers in a web or native UI |
@@ -39,7 +40,7 @@ Each lens is its own skill with its own questions and tags. To run one, read tha
 
 - Run the **default** lenses that fit the profile, unless the user names specific ones, in which case run only those.
 - Run a non-default lens only when the user asks for it by name (for example "enhance, including a11y and seo"). If the profile shows a public website or app and you did not run them, end the output with one line offering `enhance-a11y` and `enhance-seo`.
-- Skip a lens when it cannot apply or the project would not benefit (no user interface for UX or accessibility, no website for SEO), and skip individual questions that do not fit (for example, the CSS and React questions in a shell-script repo). Say which lenses you skipped and why, in one line.
+- Skip a lens when it cannot apply or the project would not benefit (no user interface for UX, design or accessibility, no website for SEO), and skip individual questions that do not fit (for example, the CSS and React questions in a shell-script repo). Say which lenses you skipped and why, in one line.
 
 ## Quick mode
 
@@ -58,7 +59,7 @@ Optional, and only for a full run on a large project. Skip it for quick mode, fo
 Each subagent starts with an empty context and reads the project itself, so delegating raises total tokens and wall-clock parallelism, and only lowers cost if the cheaper model's price advantage outweighs the repeated reading. Use it when a project is large enough that the lenses can run in parallel.
 
 - **Fine on a cheaper, faster model** (pattern-finding, mechanical checks): Docs, Simplicity, Platform, UX, Ops, Accessibility, SEO.
-- **Keep at your own tier** (judgment, and where a missed or invented finding is costly): Bugs, Security, Testing, Features, Code.
+- **Keep at your own tier** (judgment, and where a missed or invented finding is costly): Bugs, Security, Testing, Features, Code, Design.
 
 When you delegate a lens, give the subagent the project profile, the paths to `protocol.md` and the lens file, and any focus area, and ask for findings in the protocol's format with evidence. Before merging, check the evidence for the top findings yourself, since a cheaper model is more likely to report something that is not real. Use whatever subagent mechanism and model names your environment provides; do not assume particular model names.
 
