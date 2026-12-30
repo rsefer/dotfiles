@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/bserver sharing flags, with tailscale, browser-sync and lsof stubbed out
+# bin/bserver and bin/vserver sharing flags, with tailscale, the servers and lsof stubbed out
 
 source "$(dirname "$0")/helpers.sh"
 
@@ -23,6 +23,11 @@ STUB
 cat > "$TMP/stubs/browser-sync" <<'STUB'
 #!/usr/bin/env bash
 echo "browser-sync $*"
+STUB
+
+cat > "$TMP/stubs/vite" <<'STUB'
+#!/usr/bin/env bash
+echo "vite $*"
 STUB
 
 cat > "$TMP/stubs/lsof" <<'STUB'
@@ -59,5 +64,11 @@ assert_eq "skips a port another program holds" "serve --https=8443 http://127.0.
 
 KEY=/dev/null run_bserver --share
 assert_eq "local https is proxied as https" "serve --https=443 https+insecure://127.0.0.1:3000" "$CALLED"
+
+: > "$TMP/calls"
+OUT=$(PATH="$TMP/stubs:$PATH" CALLS="$TMP/calls" SSL_KEY_PATH="" SSL_CRT_PATH="" bash "$REPO_ROOT/bin/vserver" --share --open 2>&1)
+assert_eq "vserver shares too" "serve --https=443 http://127.0.0.1:3000" "$(cat "$TMP/calls")"
+assert_contains "vite is held to the shared port" "$OUT" "--port=3000 --strictPort --open"
+assert_not_contains "--share is not passed to vite" "$OUT" "--share"
 
 finish

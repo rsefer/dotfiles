@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# Vite server for a static folder, like bserver. Extra arguments go to vite.
+#
+#   --share    also serve over your tailnet (tailscale serve)
+#   --public   also serve to the internet (tailscale funnel)
+#
+# Both stop when vserver exits.
+
+set -e
+
+source "$DOTFILES_ROOT/lib/share.sh"
+share_args "$@"
+set -- "${ARGS[@]}"
+
+DEFAULTARGS=()
+
+if [ -n "$SHARE" ]; then
+	start_share "$@"
+	# the shared port must be the one vite ends up on
+	DEFAULTARGS+=("--strictPort")
+fi
+
+vite --config "$DOTFILES_ROOT/config/vserver.mjs" --configLoader native "${DEFAULTARGS[@]}" "$@"

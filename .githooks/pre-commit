@@ -16,7 +16,7 @@ needs_rust=0
 while IFS= read -r file
 do
 	case "$file" in
-		setup/*|bin/*|cron/*|tests/*|.githooks/*|.gitattributes|Makefile) needs_shell=1 ;;
+		setup/*|bin/*|config/*|lib/*|cron/*|tests/*|.githooks/*|.gitattributes|Makefile) needs_shell=1 ;;
 		tools/*) needs_rust=1 ;;
 	esac
 done <<< "$staged"

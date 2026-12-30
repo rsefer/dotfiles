@@ -10,7 +10,7 @@
 #   make hooks    per-clone git setup: pre-commit checks, and keep Obsidian theme flips out of git
 
 SHELL_SCRIPTS := setup/initial setup/functions.sh \
-	$(wildcard setup/installs/*.sh setup/installs/*/install.sh setup/launchd/*.sh setup/git-filters/* cron/*.sh bin/* tests/run tests/*.sh)
+	$(wildcard setup/installs/*.sh setup/installs/*/install.sh setup/launchd/*.sh setup/git-filters/* cron/*.sh bin/* lib/*.sh tests/run tests/*.sh)
 
 .PHONY: check lint test rust fix snippets hooks
 
