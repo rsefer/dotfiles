@@ -43,3 +43,18 @@ Run quietly: no summaries, digests or deadline reminders.
 - A source or step failed and will keep failing without Rob: say what in a line or two and leave the thread unsettled.
 
 When Rob runs `update` himself, list what changed, one line each.
+
+## `review`
+
+The weekly review, looking at the week ahead.
+
+1. Do steps 1–3 of `update`. Don't change `last-run.md`.
+2. Check the next 14 days (calendar, pm, Reminders), Biz (invoices, time, goals), Monarch (cash and recurring costs) and the goals in the brain.
+3. Report under 300 words, most important first:
+   - **Needs you:** overdue items, deadlines, clashes, people waiting on a reply.
+   - **Capacity:** hours free against work due, and what should slip.
+   - **Goals:** income against the yearly goal, retainer use, reliance on one client. Say so if the numbers aren't available.
+   - **One suggestion.**
+4. Save a short version as `log/YYYY-MM-DD.md`: business in `sefer-design/`, everything else in `personal/`. Commit and push.
+
+On a scheduled run, leave the thread unsettled.
