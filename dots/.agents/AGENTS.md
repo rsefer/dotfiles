@@ -14,6 +14,11 @@
 - Screenshot off screen: draw views from tests (a snapshot renderer or a window placed off every display, never activated), use a headless browser for web pages, and boot the iOS Simulator without opening its app.
 - If something can only be checked on screen, say what and ask me first. A launch I ask for is fine.
 
+## Simulators
+- Slim every iOS, watchOS, tvOS or visionOS simulator you create or use. Check a booted one with `simslim status <udid>`; if it isn't slimmed, run `simslim on <udid>` (this reboots it, so not while someone else is using it).
+- If the app needs a disabled service (push, StoreKit, universal links, Spotlight, iCloud), turn on just that one: `simslim doctor <udid> --requires …`, `simslim enable <udid> <category>`.
+- Don't run `simslim erase`, `delete` or `disk-clean` unless I ask.
+
 ## Updates
 - Before a longer task, say in a sentence or two what you plan to do, then carry on without waiting.
 - Give a short update when you start a major part, change the plan or launch something slow.
@@ -31,3 +36,9 @@
 
 ## What I need from you
 - When you're blocked on me, or the next step needs me, end with a short "What I need from you" section: numbered, one concrete action per item (what to do, where, and what to send back). Quickest or most blocking first, and say what you'll do in the meantime.
+
+## Brain
+`~/brain` holds Rob's context on business and life. If it exists:
+- Read it only when the task needs that context, starting with `~/brain/AGENTS.md`. Don't load it otherwise.
+- When Rob states a lasting fact, record it there. `git pull --rebase` first, then commit and push `sefer-design/` and `personal/`; this is approved, no need to ask.
+- In client or coding work, don't read `personal/`.
