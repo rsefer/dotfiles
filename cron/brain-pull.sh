@@ -16,7 +16,7 @@ auth=(-c credential.helper= -c 'credential.helper=!gh auth git-credential')
 export GIT_TERMINAL_PROMPT=0
 
 status=0
-for repo in "$HOME/brain" "$HOME/brain/sefer-design" "$HOME/brain/personal"; do
+for repo in "$HOME/brain" "$HOME/brain/brain-sefer-design" "$HOME/brain/brain-personal"; do
 	[[ -d "$repo/.git" ]] || continue
 	if ! git "${auth[@]}" -C "$repo" pull --ff-only --quiet; then
 		fail "$(date): could not pull $repo"

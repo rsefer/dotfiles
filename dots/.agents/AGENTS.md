@@ -40,5 +40,5 @@
 ## Brain
 `~/brain` holds Rob's context on business and life. If it exists:
 - Read it only when the task needs that context, starting with `~/brain/AGENTS.md`. Don't load it otherwise.
-- When Rob states a lasting fact, record it there. `git pull --rebase` first, then commit and push `sefer-design/` and `personal/`; this is approved, no need to ask.
-- In client or coding work, don't read `personal/`.
+- When Rob states a lasting fact, record it there. `git pull --rebase` first, then commit and push `brain-sefer-design/` and `brain-personal/`; this is approved, no need to ask.
+- In client or coding work, don't read `brain-personal/`.
