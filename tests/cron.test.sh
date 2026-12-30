@@ -99,6 +99,35 @@ do
 	assert_true "$name sets DOTFILES_ROOT itself" grep -q '^DOTFILES_ROOT=' "$script"
 done
 
+
+echo
+echo "cron/brain-pull.sh"
+
+git init -q --bare -b main "$TMP/origin.git"
+git clone -q "$TMP/origin.git" "$TMP/writer" 2>/dev/null
+commit () { git -C "$1" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$2"; }
+commit "$TMP/writer" one
+git -C "$TMP/writer" push -q origin HEAD:main
+mkdir -p "$TMP/home"
+git clone -q "$TMP/origin.git" "$TMP/home/brain"
+commit "$TMP/writer" two
+git -C "$TMP/writer" push -q origin HEAD:main
+
+OUT=$(run_cron "$REPO_ROOT/cron/brain-pull.sh")
+STATUS=$?
+assert_eq "succeeds, skipping folders that are not cloned" "0" "$STATUS"
+assert_eq "fast-forwards" "two" "$(git -C "$TMP/home/brain" log -1 --format=%s)"
+
+commit "$TMP/home/brain" local
+commit "$TMP/writer" three
+git -C "$TMP/writer" push -q origin HEAD:main
+
+OUT=$(run_cron "$REPO_ROOT/cron/brain-pull.sh")
+STATUS=$?
+assert_eq "exits non-zero when histories differ" "1" "$STATUS"
+assert_contains "names the repo" "$OUT" "could not pull $TMP/home/brain"
+assert_eq "leaves the local commit" "local" "$(git -C "$TMP/home/brain" log -1 --format=%s)"
+
 finish
 
 echo
