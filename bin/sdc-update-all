@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+#
+# Update every Sefer Design Co. Mac app that sdc-update (SeferDesign/app-utils) knows about.
+#
+# An app is updated when the installed release is older than the newest tag at its checkout's
+# remote. It is built the way its own "Update available" button does it: pull the default branch,
+# then `make -C apple <target>`. A checkout with uncommitted changes or on another branch is skipped.
+#
+# --dry-run, -n: only show what would be updated
+
+set -uo pipefail
+
+dry_run=false
+for arg in "$@"
+do
+	case "$arg" in
+		--dry-run|-n) dry_run=true ;;
+		*) echo "unknown option: $arg (usage: sdc-update-all [--dry-run])" >&2; exit 2 ;;
+	esac
+done
+
+sdc_home="$HOME/.sdc-update"
+helper="$sdc_home/bin/sdc-update"
+apps_dir="${SDC_APPS_DIR:-/Applications}"
+export GIT_TERMINAL_PROMPT=0
+
+if [ ! -x "$helper" ]
+then
+	echo "sdc-update is not installed: run 'make install TEAM=<team id>' in app-utils" >&2
+	exit 1
+fi
+registry="$("$helper" list)" || exit 1
+if [ -z "$registry" ]
+then
+	echo "No apps are registered with sdc-update"
+	exit 0
+fi
+
+plist_value () {
+	/usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null
+}
+
+# installed_app BUNDLE_ID: path of the installed .app
+installed_app () {
+	local plist
+	for plist in "$apps_dir"/*.app/Contents/Info.plist
+	do
+		if [ "$(plist_value "$plist" CFBundleIdentifier)" = "$1" ]
+		then
+			printf '%s\n' "${plist%/Contents/Info.plist}"
+			return 0
+		fi
+	done
+	return 1
+}
+
+# number VERSION: YYYY.MM.NNN as one comparable number; fails for anything else
+number () {
+	[[ "$1" =~ ^([0-9]{4})\.([0-9]{1,2})\.([0-9]{1,6})$ ]] || return 1
+	echo $((10#${BASH_REMATCH[1]} * 100000000 + 10#${BASH_REMATCH[2]} * 1000000 + 10#${BASH_REMATCH[3]}))
+}
+
+# newest_release REPO: newest release tag at the remote; fails when the remote cannot be reached
+newest_release () {
+	local refs tag value best='' best_value=0
+	refs="$(git -C "$1" ls-remote --tags origin)" || return 1
+	while read -r _ tag
+	do
+		tag="${tag#refs/tags/}"
+		value="$(number "$tag")" || continue
+		if [ "$value" -gt "$best_value" ]
+		then
+			best="$tag"
+			best_value="$value"
+		fi
+	done <<< "$refs"
+	printf '%s\n' "$best"
+}
+
+# is_current REPO INSTALLED LATEST
+is_current () {
+	local have want
+	# A development build is current once its commit contains the newest release
+	if [[ "$2" =~ ^dev-([0-9a-f]+)$ ]]
+	then
+		git -C "$1" merge-base --is-ancestor "refs/tags/$3" "${BASH_REMATCH[1]}" 2>/dev/null
+		return
+	fi
+	have="$(number "$2")" || return 1
+	want="$(number "$3")" || return 1
+	[ "$have" -ge "$want" ]
+}
+
+updated=()
+current=()
+skipped=()
+failed=()
+
+update_app () {
+	local id=$1 target=$2 repo=$3 app name installed latest branch main changes log
+
+	if ! app="$(installed_app "$id")"
+	then
+		skipped+=("$id: not installed")
+		return
+	fi
+	name="$(basename "$app" .app)"
+	installed="$(plist_value "$app/Contents/Info.plist" SDCVersion)"
+	[ -n "$installed" ] || installed="$(plist_value "$app/Contents/Info.plist" CFBundleShortVersionString)"
+
+	if ! latest="$(newest_release "$repo")"
+	then
+		failed+=("$name: could not reach the remote of $repo")
+		return
+	fi
+	if [ -z "$latest" ]
+	then
+		skipped+=("$name: no releases")
+		return
+	fi
+	if is_current "$repo" "$installed" "$latest"
+	then
+		current+=("$name $installed")
+		return
+	fi
+
+	if ! changes="$(git -C "$repo" status --porcelain --untracked-files=no)"
+	then
+		failed+=("$name: git status failed in $repo")
+		return
+	fi
+	if [ -n "$changes" ]
+	then
+		skipped+=("$name: uncommitted changes in $repo")
+		return
+	fi
+	branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD)"
+	main="$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"
+	main="${main#origin/}"
+	main="${main:-main}"
+	if [ "$branch" != "$main" ]
+	then
+		skipped+=("$name: on $branch, not $main")
+		return
+	fi
+
+	if $dry_run
+	then
+		updated+=("$name $installed -> $latest")
+		return
+	fi
+
+	echo "Updating $name $installed -> $latest..."
+	log="$sdc_home/$id.log"
+	if { git -C "$repo" pull --ff-only && make -C "$repo/apple" "$target"; } > "$log" 2>&1 < /dev/null
+	then
+		updated+=("$name $installed -> $latest")
+	else
+		tail -n 15 "$log" >&2
+		failed+=("$name: see $log")
+	fi
+}
+
+while IFS=$'\t' read -r id target repo
+do
+	update_app "$id" "$target" "$repo"
+done <<< "$registry"
+
+# summary TITLE ITEM...
+summary () {
+	[ $# -gt 1 ] || return 0
+	echo "$1:"
+	shift
+	printf '  %s\n' "$@"
+}
+
+if $dry_run
+then
+	updated_title="Would update"
+else
+	updated_title="Updated"
+fi
+# The ${a[@]+...} form keeps empty arrays from tripping `set -u` in macOS's bash 3.2
+summary "$updated_title" ${updated[@]+"${updated[@]}"}
+summary "Up to date" ${current[@]+"${current[@]}"}
+summary "Skipped" ${skipped[@]+"${skipped[@]}"}
+summary "Failed" ${failed[@]+"${failed[@]}"}
+
+[ ${#failed[@]} -eq 0 ]
