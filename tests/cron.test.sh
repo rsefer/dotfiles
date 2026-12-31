@@ -128,75 +128,22 @@ assert_eq "exits non-zero when histories differ" "1" "$STATUS"
 assert_contains "names the repo" "$OUT" "could not pull $TMP/home/brain"
 assert_eq "leaves the local commit" "local" "$(git -C "$TMP/home/brain" log -1 --format=%s)"
 
-echo
-echo "cron/brain-reminders.sh"
+mkdir -p "$TMP/pull-stubs"
+printf '#!/bin/sh\necho "$*" >> "%s"\n' "$TMP/pull-notify" > "$TMP/pull-stubs/osascript"
+chmod +x "$TMP/pull-stubs/osascript"
+count="$TMP/home/Library/Logs/dotfiles-cron/brain-pull.failures"
+run_pull () { env -i HOME="$TMP/home" PATH="$TMP/pull-stubs:/usr/bin:/bin:/usr/sbin:/sbin" /bin/bash "$REPO_ROOT/cron/brain-pull.sh" >/dev/null 2>&1; }
 
-# a brain of three repos, each with its own origin
-RHOME="$TMP/reminders-home"
-for dir in brain brain/brain-sefer-design brain/brain-personal
-do
-	origin="$TMP/reminders-origin/$dir.git"
-	git init -q --bare -b main "$origin"
-	git clone -q "$origin" "$RHOME/$dir" 2>/dev/null
-	git -C "$RHOME/$dir" config user.name t
-	git -C "$RHOME/$dir" config user.email t@t
-	[ "$dir" = brain ] && printf '/brain-sefer-design/\n/brain-personal/\n' > "$RHOME/brain/.gitignore"
-	[ "$dir" = brain ] && echo "reminders: 2000-01-01" > "$RHOME/brain/last-run.md"
-	git -C "$RHOME/$dir" add -A
-	git -C "$RHOME/$dir" commit -q --allow-empty -m one
-	git -C "$RHOME/$dir" push -q origin HEAD:main
-	git -C "$RHOME/$dir" branch -q --set-upstream-to=origin/main
-done
+rm -f "$count"
+for _ in 1 2 3 4 5 6 7; do run_pull; done
+assert_true "does not notify for a short failure" test ! -e "$TMP/pull-notify"
+run_pull
+run_pull
+assert_eq "notifies once when it stays stuck" "1" "$(grep -c 'display notification' "$TMP/pull-notify")"
 
-mkdir -p "$TMP/reminder-stubs"
-cat > "$TMP/reminder-stubs/osascript" <<STUB
-#!/bin/sh
-[ "\$1" = "-l" ] || { echo "\$*" >> "$TMP/notify-calls"; exit 0; }
-cat >/dev/null
-echo "- [To-Do] Call the roofer"
-STUB
-cat > "$TMP/reminder-stubs/claude" <<STUB
-#!/bin/sh
-echo "\$*" > "$TMP/claude-args"
-cat > "$TMP/claude-input"
-[ "\${STUB_CLAUDE_FAIL:-}" = "1" ] && exit 1
-echo "- roof" >> brain-personal/life.md
-echo "\${STUB_REPLY:-Nothing needed.}"
-STUB
-chmod +x "$TMP/reminder-stubs/"*
-
-run_reminders () {
-	env -i HOME="$RHOME" PATH="$TMP/reminder-stubs:/usr/bin:/bin:/usr/sbin:/sbin" "$@" /bin/bash "$REPO_ROOT/cron/brain-reminders.sh" 2>&1 | strip
-	return "${PIPESTATUS[0]}"
-}
-
-rm -f "$TMP/notify-calls"
-OUT=$(run_reminders)
-STATUS=$?
-assert_eq "succeeds" "0" "$STATUS"
-assert_contains "gives Claude the reminders" "$(cat "$TMP/claude-input")" "Call the roofer"
-assert_contains "runs Claude without a shell or connectors" "$(cat "$TMP/claude-args")" "--restricted --strict-mcp-config"
-assert_eq "pushes the edit" "Update: reminders" "$(git -C "$TMP/reminders-origin/brain/brain-personal.git" log -1 --format=%s)"
-assert_contains "sets the reminders date" "$(git -C "$TMP/reminders-origin/brain.git" show HEAD:last-run.md)" "reminders: $(TZ=America/Chicago date +%F)"
-assert_true "does not notify when nothing is needed" test ! -e "$TMP/notify-calls"
-
-OUT=$(run_reminders STUB_REPLY="Which roof?")
-assert_contains "notifies when Claude says more" "$(cat "$TMP/notify-calls")" "something for you"
-
-rm -f "$TMP/notify-calls"
-OUT=$(run_reminders STUB_CLAUDE_FAIL=1)
-STATUS=$?
-assert_eq "exits non-zero when Claude fails" "1" "$STATUS"
-assert_contains "notifies the failure" "$(cat "$TMP/notify-calls")" "failed"
-
-echo draft > "$RHOME/brain/draft.md"
-rm -f "$TMP/claude-input"
-OUT=$(run_reminders)
-STATUS=$?
-assert_eq "stops on unfinished edits" "1" "$STATUS"
-assert_true "and does not start Claude" test ! -e "$TMP/claude-input"
-
-finish
+git -C "$TMP/home/brain" reset -q --hard origin/main
+run_pull
+assert_true "a good pull resets the count" test ! -e "$count"
 
 echo
 echo "cron/manage.sh schedules"
@@ -212,3 +159,5 @@ assert_not_contains "weekly: no Day or Month set" "$OUT" "<key>Day</key>"
 OUT=$(cd "$TMP/glob" && eval "$(sed -n '/^expand_field()/,/^# plist_body/p' "$REPO_ROOT/cron/manage.sh")" && schedule_xml "0 2 * * *")
 assert_eq "daily: one schedule entry" "1" "$(grep -c '<dict>' <<< "$OUT")"
 assert_not_contains "daily: no file names in the schedule" "$OUT" "zsh"
+
+finish
