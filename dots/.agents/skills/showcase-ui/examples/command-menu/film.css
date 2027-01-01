@@ -1,0 +1,5 @@
+/* Styles of the example film, added after the captured ones. The film draws the progress ring itself, from its
+   own clock, so the component's animation of that ring is stopped: an animation left running is held at its end. */
+#sc-mount .arc {
+  animation: none !important;
+}

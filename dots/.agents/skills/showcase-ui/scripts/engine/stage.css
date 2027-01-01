@@ -1,0 +1,223 @@
+/* showcase-ui stage: the player chrome, the stage, the lens. The subject keeps the stylesheets captured with it. */
+:root {
+  --sc-chrome-bg: #e3e3e6;
+  --sc-chrome-fg: #1c1c20;
+  --sc-chrome-line: rgb(0 0 0 / 0.1);
+  --sc-alert: #b4232a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sc-chrome-bg: #0b0b0d;
+    --sc-chrome-fg: #ececf0;
+    --sc-chrome-line: rgb(255 255 255 / 0.14);
+    --sc-alert: #ff8a8a;
+  }
+}
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 100% !important;
+}
+body {
+  background: var(--sc-chrome-bg) !important;
+  overflow: hidden !important;
+}
+#sc-app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+#sc-fitbox {
+  position: relative;
+  min-height: 0;
+}
+#sc-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  overflow: hidden;
+  background: var(--sc-ground);
+  transform: translate(-50%, -50%);
+  --sc-shadow: 0 0 0 1px rgb(0 0 0 / 0.04), 0 22px 44px -34px rgb(0 0 0 / 0.14);
+}
+#sc-stage.on-dark {
+  --sc-shadow: 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+#sc-stage.frameless {
+  --sc-shadow: none;
+}
+#sc-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+#sc-mount {
+  position: absolute;
+  box-shadow: var(--sc-shadow);
+  pointer-events: none;
+}
+/* The film drives every change itself: a transition of the subject would run on the wall clock, not on `t`.
+   An animation is held where it ends, which is how the component rests: one that finished shows its last frame,
+   one that loops shows one fixed frame. */
+#sc-mount *,
+#sc-mount *::before,
+#sc-mount *::after {
+  animation-play-state: paused !important;
+  animation-delay: -1000000s !important;
+  transition: none !important;
+}
+#sc-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#sc-measure {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  left: 0;
+  top: 0;
+}
+.sc-caret {
+  position: absolute;
+  display: block;
+  width: 1.5px;
+  border-radius: 1px;
+}
+.sc-glide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  margin: 0 !important;
+  pointer-events: none;
+}
+/* A scroll area dissolves on the side where there is more to scroll to. */
+.sc-fade {
+  --sc-ft: 0;
+  --sc-fb: 1;
+  --sc-mask: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / calc(1 - var(--sc-ft))) 0,
+    rgb(0 0 0 / calc(1 - var(--sc-ft) * 0.896)) calc(var(--sc-fade) * 0.2),
+    rgb(0 0 0 / calc(1 - var(--sc-ft) * 0.648)) calc(var(--sc-fade) * 0.4),
+    rgb(0 0 0 / calc(1 - var(--sc-ft) * 0.352)) calc(var(--sc-fade) * 0.6),
+    rgb(0 0 0 / calc(1 - var(--sc-ft) * 0.104)) calc(var(--sc-fade) * 0.8),
+    #000 var(--sc-fade),
+    #000 calc(100% - var(--sc-fade)),
+    rgb(0 0 0 / calc(1 - var(--sc-fb) * 0.104)) calc(100% - var(--sc-fade) * 0.8),
+    rgb(0 0 0 / calc(1 - var(--sc-fb) * 0.352)) calc(100% - var(--sc-fade) * 0.6),
+    rgb(0 0 0 / calc(1 - var(--sc-fb) * 0.648)) calc(100% - var(--sc-fade) * 0.4),
+    rgb(0 0 0 / calc(1 - var(--sc-fb) * 0.896)) calc(100% - var(--sc-fade) * 0.2),
+    rgb(0 0 0 / calc(1 - var(--sc-fb))) 100%
+  );
+  -webkit-mask-image: var(--sc-mask) !important;
+  mask-image: var(--sc-mask) !important;
+}
+
+/* The lens: blurs stacked over the picture, each masked to start further from the focus, then the haze and the
+   corners that sink into the ground. */
+#sc-lens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#sc-lens > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* Player */
+#sc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--sc-chrome-line);
+  font: 500 13px/1 system-ui, sans-serif;
+  color: var(--sc-chrome-fg);
+  user-select: none;
+}
+#sc-controls button,
+#sc-controls label.tog,
+#sc-controls select {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--sc-chrome-line);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+#sc-controls button:hover,
+#sc-controls label.tog:hover {
+  background: color-mix(in oklab, var(--sc-chrome-fg) 7%, transparent);
+}
+#sc-controls button:focus-visible,
+#sc-controls label.tog:focus-within,
+#sc-controls select:focus-visible {
+  outline: 2px solid var(--sc-chrome-fg);
+  outline-offset: 1px;
+}
+#sc-controls button[aria-current="true"] {
+  background: color-mix(in oklab, var(--sc-chrome-fg) 12%, transparent);
+}
+#sc-controls #sc-play {
+  width: 34px;
+  justify-content: center;
+  padding: 0;
+}
+#sc-play svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+#sc-scrub {
+  flex: 1 1 200px;
+  min-width: 140px;
+  accent-color: var(--sc-chrome-fg);
+}
+#sc-time {
+  font-variant-numeric: tabular-nums;
+  min-width: 88px;
+  opacity: 0.75;
+}
+#sc-scenes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#sc-controls label.tog input {
+  margin: 0;
+  accent-color: var(--sc-chrome-fg);
+}
+#sc-problems {
+  color: var(--sc-alert);
+  cursor: help;
+}
+
+/* The render reads the stage alone, at its own size. */
+.bare #sc-controls {
+  display: none;
+}
+.bare #sc-app {
+  display: block;
+}
+.bare #sc-stage {
+  left: 0;
+  top: 0;
+  transform: none;
+}

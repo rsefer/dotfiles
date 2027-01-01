@@ -1,0 +1,22 @@
+{
+  "about": "Capture plan of the example film: the command menu of fixture.html in the seven states of its story. references/capture.md documents each field.",
+  "title": "Command menu",
+  "url": "fixture.html",
+  "subject": ".menu",
+  "viewport": { "width": 1080, "height": 1080 },
+  "parts": {
+    "rows": { "selector": "[data-row]", "key": "data-row" }
+  },
+  "read": {
+    "selected": { "selector": ".row[aria-selected=true]", "props": ["background-color", "border-radius"] }
+  },
+  "states": [
+    { "name": "rest" },
+    { "name": "e", "do": [{ "type": "e" }] },
+    { "name": "ex", "do": [{ "type": "x" }] },
+    { "name": "exp", "do": [{ "type": "p" }] },
+    { "name": "down", "do": [{ "press": "ArrowDown" }, { "press": "ArrowDown" }] },
+    { "name": "running", "do": [{ "press": "Enter" }], "wait": 100 },
+    { "name": "done", "wait": 1500 }
+  ]
+}

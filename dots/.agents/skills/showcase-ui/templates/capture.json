@@ -1,0 +1,18 @@
+{
+  "about": "Template of a showcase-ui capture plan. Copy it to the film folder and replace every <placeholder>. references/capture.md documents each field.",
+  "title": "<Name of the component>",
+  "url": "<address of the page that shows the component alone>",
+  "subject": "<CSS selector of the component's root>",
+  "viewport": { "width": 1080, "height": 1080 },
+  "parts": {
+    "<name of a list whose rows change>": { "selector": "<selector of its rows>", "key": "<attribute that identifies a row>" }
+  },
+  "read": {
+    "<name of a value the film animates>": { "selector": "<selector>", "props": ["background-color"] }
+  },
+  "states": [
+    { "name": "rest" },
+    { "name": "<state after the first action>", "do": [{ "click": "<selector>" }] },
+    { "name": "<state after the next action>", "do": [{ "press": "Enter" }], "wait": 800 }
+  ]
+}
