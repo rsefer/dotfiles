@@ -44,6 +44,21 @@ make_cert() {
 	local crt="$DIR/certs/$1.crt" key="$DIR/certs/$1.key"
 	[[ -f $crt ]] && return
 	mkdir -p "$DIR/certs"
+	# A mkcert certificate is also trusted by whatever trusts your mkcert CA (Node, the iOS Simulator).
+	local mkcert
+	if mkcert=$(PATH="$PATH:/opt/homebrew/bin:/usr/local/bin" command -v mkcert); then
+		local tmp
+		tmp=$(sudo -u "#$SUDO_UID" -H mktemp -d)
+		sudo -u "#$SUDO_UID" -H "$mkcert" -cert-file "$tmp/crt" -key-file "$tmp/key" "$1" "*.$1" >/dev/null 2>&1
+		# Read as you, write as root.
+		# shellcheck disable=SC2024
+		sudo -u "#$SUDO_UID" cat "$tmp/crt" >"$crt"
+		# shellcheck disable=SC2024
+		(umask 077 && sudo -u "#$SUDO_UID" cat "$tmp/key" >"$key")
+		sudo -u "#$SUDO_UID" rm -rf "$tmp"
+		chown "$SUDO_UID" "$key"
+		return
+	fi
 	/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
 		-keyout "$key" -out "$crt" -subj "/CN=$1" \
 		-addext "subjectAltName=DNS:$1,DNS:*.$1" \
@@ -57,7 +72,10 @@ make_cert() {
 drop_cert() {
 	local crt="$DIR/certs/$1.crt"
 	[[ -f $crt ]] || return 0
-	security remove-trusted-cert -d "$crt" || true
+	# Only self-signed certificates were added to the keychain.
+	if [[ $(/usr/bin/openssl x509 -in "$crt" -noout -subject_hash) == $(/usr/bin/openssl x509 -in "$crt" -noout -issuer_hash) ]]; then
+		security remove-trusted-cert -d "$crt" || true
+	fi
 	rm -f "$crt" "$DIR/certs/$1.key"
 }
 
