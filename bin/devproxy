@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Serve local apps on *.localhost through Local by Flywheel's router.
+set -euo pipefail
+
+DIR="/Library/Application Support/devproxy"
+HOSTS=/etc/hosts
+LABEL=dev.devproxy
+AGENT="/Library/LaunchAgents/$LABEL.sync.plist"
+KEYCHAIN=/Library/Keychains/System.keychain
+TAG="# devproxy"
+
+usage() {
+	cat <<EOF
+Usage: devproxy add <domain> <port>		e.g. devproxy add myapp.localhost 8080
+																					devproxy add myapp.localhost https:8443
+			 devproxy remove <domain>
+			 devproxy status
+			 devproxy uninstall
+EOF
+	exit 1
+}
+
+die() { echo "devproxy: $*" >&2; exit 1; }
+
+need_domain() {
+	[[ $1 =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "invalid domain: $1"
+	[[ $1 == *.localhost ]] || die "only .localhost domains are supported"
+}
+
+unhost() {
+	sed -i '' "/[[:space:]]${1//./\\.} $TAG\$/d" "$HOSTS"
+}
+
+addhost() {
+	unhost "$1"
+	[[ -z $(tail -c1 "$HOSTS") ]] || echo >>"$HOSTS"
+	local ip
+	for ip in "${@:2}"; do echo "$ip $1 $TAG" >>"$HOSTS"; done
+}
+
+# ---- certificates and routes ----
+
+make_cert() {
+	local crt="$DIR/certs/$1.crt" key="$DIR/certs/$1.key"
+	[[ -f $crt ]] && return
+	mkdir -p "$DIR/certs"
+	/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
+		-keyout "$key" -out "$crt" -subj "/CN=$1" \
+		-addext "subjectAltName=DNS:$1,DNS:*.$1" \
+		-addext "extendedKeyUsage=serverAuth" 2>/dev/null
+	# Local's nginx runs as you, so it has to be able to read the key.
+	chown "$SUDO_UID" "$key"
+	chmod 600 "$key"
+	security add-trusted-cert -d -r trustRoot -k "$KEYCHAIN" "$crt"
+}
+
+drop_cert() {
+	local crt="$DIR/certs/$1.crt"
+	[[ -f $crt ]] || return 0
+	security remove-trusted-cert -d "$crt" || true
+	rm -f "$crt" "$DIR/certs/$1.key"
+}
+
+write_routes() {
+	local f domain port
+	for f in "$DIR"/localhost/*; do
+		[[ -f $f ]] || continue
+		domain=$(basename "$f")
+		port=$(<"$f")
+		local scheme=http
+		[[ $port == https:* ]] && scheme=https
+		port=${port#https:}
+		local location="location / {
+		proxy_pass $scheme://127.0.0.1:$port;
+		include location-block.conf;
+		proxy_set_header Upgrade \$http_upgrade;
+		proxy_set_header Connection \$http_connection;
+	}"
+		cat <<EOF
+server {
+	server_name $domain *.$domain;
+	include server-block.conf;
+	$location
+}
+server {
+	server_name $domain *.$domain;
+	ssl_certificate "$DIR/certs/$domain.crt";
+	ssl_certificate_key "$DIR/certs/$domain.key";
+	include server-block-ssl.conf;
+	$location
+}
+EOF
+	done >"$DIR/routes.conf"
+}
+
+# Local wipes its router config when it rebuilds it, so a user agent puts ours back.
+install_agent() {
+	cat >"$DIR/sync" <<EOF
+#!/bin/sh
+src="$DIR/routes.conf"
+EOF
+	cat >>"$DIR/sync" <<'EOF'
+conf="$HOME/Library/Application Support/Local/run/router/nginx/conf"
+dst="$conf/route.devproxy.conf"
+state="$HOME/Library/Caches/devproxy.state"
+[ -f "$conf/nginx.conf" ] || exit 0
+if [ -s "$src" ]; then
+	cmp -s "$src" "$dst" || cp "$src" "$dst"
+else
+	rm -f "$dst"
+fi
+pid=$(pgrep -f '^nginx: master process .*run/router/nginx/conf/nginx\.conf' | head -1)
+[ -n "$pid" ] || exit 0
+now="$pid $(cksum <"$src")"
+[ "$now" = "$(cat "$state" 2>/dev/null)" ] && exit 0
+kill -HUP "$pid" && echo "$now" >"$state"
+EOF
+	chmod 755 "$DIR/sync"
+	cat >"$AGENT" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<key>Label</key><string>$LABEL.sync</string>
+	<key>ProgramArguments</key><array><string>$DIR/sync</string></array>
+	<key>RunAtLoad</key><true/>
+	<key>StartInterval</key><integer>5</integer>
+</dict></plist>
+EOF
+	launchctl bootstrap "gui/$SUDO_UID" "$AGENT" 2>/dev/null || true
+}
+
+sync_now() { sudo -u "#$SUDO_UID" -H "$DIR/sync"; }
+
+# ---- commands ----
+
+cmd=${1:-}
+case $cmd in
+	add|remove|uninstall)
+		[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+		[[ ${SUDO_UID:-0} -ne 0 ]] || die "run as yourself, not root"
+		;;
+esac
+
+case $cmd in
+	add)
+		[[ $# -eq 3 ]] || usage
+		need_domain "$2"
+		port=${3#https:}
+		[[ $port =~ ^[0-9]{1,5}$ ]] || die "invalid port: $3"
+		((10#$port > 0 && 10#$port < 65536)) || die "invalid port: $3"
+		if awk -v d="$2" -v tag="$TAG\$" '!/^[[:space:]]*#/ && $0 !~ tag { for (i = 2; i <= NF; i++) if ($i == d) f = 1 } END { exit !f }' "$HOSTS"; then
+			die "$2 is already in $HOSTS (a Local site?)"
+		fi
+		mkdir -p "$DIR/localhost"
+		make_cert "$2"
+		echo "$3" >"$DIR/localhost/$2"
+		write_routes
+		addhost "$2" 127.0.0.1 ::1
+		install_agent
+		sync_now
+		echo "https://$2 -> 127.0.0.1:$port"
+		;;
+	remove)
+		[[ $# -eq 2 ]] || usage
+		need_domain "$2"
+		[[ -f $DIR/localhost/$2 ]] || die "not added: $2"
+		unhost "$2"
+		rm "$DIR/localhost/$2"
+		write_routes
+		sync_now
+		drop_cert "$2"
+		;;
+	status)
+		for f in "$DIR"/localhost/*; do
+			[[ -f $f ]] || continue
+			port=$(<"$f"); echo "https://$(basename "$f") -> 127.0.0.1:${port#https:}"
+		done
+		;;
+	uninstall)
+		if [[ -f $DIR/sync ]]; then
+			: >"$DIR/routes.conf"
+			sync_now
+			launchctl bootout "gui/$SUDO_UID/$LABEL.sync" 2>/dev/null || true
+		fi
+		for f in "$DIR"/localhost/*; do
+			[[ -f $f ]] && drop_cert "$(basename "$f")"
+		done
+		sed -i '' "/ $TAG\$/d" "$HOSTS"
+		rm -rf "$AGENT" "$DIR"
+		echo removed
+		;;
+	*) usage ;;
+esac
